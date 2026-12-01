@@ -729,7 +729,7 @@ input[type="date"] {
           <input type="radio" name="preset" id="p-fires" value="2023-08-17"><label for="p-fires">Shuswap fires<small>17 Aug 2023</small></label>
           <input type="radio" name="preset" id="p-wet" value="2022-06-20"><label for="p-wet">Wet June<small>20 June 2022</small></label>
         </div>
-        <div class="fc-head"><span class="radius-label">Next 7 days</span><small>Bar: risk mix · %: High or Extreme</small></div>
+        <div class="fc-head"><span class="radius-label" id="fc-title">Next 7 days</span><small id="fc-sub">Bar: risk mix · %: High or Extreme</small></div>
         <div class="fc-strip" id="fc-strip" role="group" aria-label="Fire risk forecast, today and the next 7 days"></div>
         <p class="sec-foot" id="wx-status">Loading real weather…</p>
         <h2 class="sec-title">What if?</h2>
@@ -1228,12 +1228,19 @@ input[type="date"] {
     const ok = [t[i], h[i], w[i]].every(v => typeof v === "number") && rainDays.length === 7 && rainDays.every(v => typeof v === "number");
     return ok ? { temp: t[i], rh: h[i], wind: w[i], rain: rainDays.reduce((a, b) => a + b, 0) } : null;
   }
-  /* The next 7 days: one download gives the past 7 days, today and the next 7 (15 days),
-     which is enough to work out all four inputs for today and every forecast day. */
-  let weekPromise = null;
-  function fetchWeek() {
-    if (!weekPromise) {
-      weekPromise = fetchNodes("https://api.open-meteo.com/v1/forecast", { past_days: "7", forecast_days: String(FC_DAYS + 1) })
+  /* 7-day strip: the picked day and the 7 days after it. For today that is the forecast;
+     for a past date (like the heat dome) it is the real weather of that week.
+     One download covers 15 days: the 7 days before the start (for the 7-day rain) plus the 8 strip days. */
+  let stripStart = TODAY;
+  const anchorFor = date => date >= TODAY ? TODAY : date;
+  const inStrip = date => date >= stripStart && date <= addDays(stripStart, FC_DAYS);
+  const rangeJobs = new Map();
+  function fetchRange(S) {
+    if (!rangeJobs.has(S)) {
+      // Recent dates (and the forecast) come from the forecast service; older ones from the historical archive.
+      const recent = daysBetween(S, TODAY) <= 80;
+      const base = recent ? "https://api.open-meteo.com/v1/forecast" : "https://archive-api.open-meteo.com/v1/archive";
+      const job = fetchNodes(base, { start_date: addDays(S, -7), end_date: addDays(S, FC_DAYS) })
         .then(rows => {
           for (let dd = 0; dd <= FC_DAYS; dd++) {
             const wx = new Map();
@@ -1241,41 +1248,32 @@ input[type="date"] {
               const v = nodeDay(r.daily || {}, 7 + dd);
               if (v) wx.set(nodeKey(NODE_LIST[k].lat, NODE_LIST[k].lon), v);
             });
-            if (wx.size >= NODES.size * 0.5) wxCache.set(addDays(TODAY, dd), wx);
+            if (wx.size >= NODES.size * 0.5) wxCache.set(addDays(S, dd), wx);
           }
-          renderForecast();
+          if (S === stripStart) renderForecast();
         })
-        .catch(e => { weekPromise = null; throw e; });
+        .catch(e => { rangeJobs.delete(S); throw e; });
+      rangeJobs.set(S, job);
     }
-    return weekPromise;
+    return rangeJobs.get(S);
   }
   async function fetchWeather(date) {
     if (wxCache.has(date)) return wxCache.get(date);
-    if (date >= TODAY && date <= FC_LAST) {
-      await fetchWeek();
-      if (wxCache.has(date)) return wxCache.get(date);
-      throw new Error("Forecast not available for this day");
-    }
-    const recent = daysBetween(date, TODAY) <= 80;
-    const base = recent ? "https://api.open-meteo.com/v1/forecast" : "https://archive-api.open-meteo.com/v1/archive";
-    const rows = await fetchNodes(base, { start_date: addDays(date, -7), end_date: date });
-    const wx = new Map();
-    rows.forEach((r, k) => {
-      const v = nodeDay(r.daily || {}, 7);
-      if (v) wx.set(nodeKey(NODE_LIST[k].lat, NODE_LIST[k].lon), v);
-    });
-    if (wx.size < NODES.size * 0.5) throw new Error("Weather data not available for this date yet");
-    wxCache.set(date, wx);
-    return wx;
+    await fetchRange(inStrip(date) ? stripStart : anchorFor(date));
+    if (wxCache.has(date)) return wxCache.get(date);
+    throw new Error("Weather data not available for this date yet");
   }
 
   /* "Next 7 days" strip: share of BC at High or Extreme risk each day, from the forecast alone (no What-if changes). */
   function renderForecast() {
     const strip = $("fc-strip");
     if (!strip) return;
+    const live = stripStart === TODAY;
+    $("fc-title").textContent = live ? "Next 7 days" : `7 days from ${fmtDate(stripStart)}`;
+    $("fc-sub").textContent = live ? "Bar: risk mix · %: High or Extreme" : "Real past weather · %: High or Extreme";
     let html = "";
     for (let dd = 0; dd <= FC_DAYS; dd++) {
-      const date = addDays(TODAY, dd), wx = wxCache.get(date);
+      const date = addDays(stripStart, dd), wx = wxCache.get(date);
       let pct = null, bar = "";
       if (wx) {
         const t = [0, 0, 0, 0];
@@ -1291,10 +1289,10 @@ input[type="date"] {
         }
       }
       const d = new Date(date + "T12:00:00Z");
-      const day = dd === 0 ? "Today" : d.toLocaleDateString("en-CA", { weekday: "short", timeZone: "UTC" });
+      const day = live && dd === 0 ? "Today" : d.toLocaleDateString("en-CA", { weekday: "short", timeZone: "UTC" });
       const num = d.getUTCDate();
       html += `<button type="button" data-date="${date}" aria-pressed="${wxDate === date}"
-          aria-label="${dd === 0 ? "Today" : d.toLocaleDateString("en-CA", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" })}${pct == null ? "" : `, ${Math.round(pct * 100)}% of BC at High or Extreme risk`}">
+          aria-label="${live && dd === 0 ? "Today" : d.toLocaleDateString("en-CA", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })}${pct == null ? "" : `, ${Math.round(pct * 100)}% of BC at High or Extreme risk`}">
         <span class="fc-day">${day}</span><span class="fc-num">${num}</span>
         <span class="fc-bar">${bar}</span>
         <span class="fc-pct">${pct == null ? "–" : Math.round(pct * 100) + "%"}</span></button>`;
@@ -2463,6 +2461,10 @@ input[type="date"] {
     document.querySelectorAll('input[name="preset"]').forEach(r => {
       r.checked = (r.value === "today" ? TODAY : r.value) === date;
     });
+    // Keep the 7-day strip on its week while you tap through it; jump to a new week for any other date.
+    if (!inStrip(date)) stripStart = anchorFor(date);
+    wxDate = date;
+    renderForecast();
     loadWeather(date);
   }
   dateInput.addEventListener("change", () => setDate(dateInput.value));
