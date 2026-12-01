@@ -334,6 +334,17 @@ input[type="date"] {
 .mini-row small.of { font-weight: 400; color: var(--ink-2); font-size: 12px; }
 .estimating { font-size: 20px; color: var(--ink-2); font-weight: 500; }
 .area-sum .cell-head { align-items: center; }
+.help-card { display: grid; gap: 10px; padding: 16px; border-radius: 16px; background: var(--accent-soft); color: var(--ink); }
+.help-card[hidden] { display: none; }
+.help-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.help-top h2 { margin: 0; font-size: 16px; font-weight: 700; }
+.help-close { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 50%; background: var(--fill); color: var(--ink-2); cursor: pointer; }
+.help-close svg { width: 14px; height: 14px; }
+.help-steps { margin: 0; padding-left: 20px; display: grid; gap: 8px; font-size: 14px; line-height: 1.4; }
+.help-steps li::marker { color: var(--accent); font-weight: 700; }
+.help-tip { margin: 0; font-size: 13.5px; color: var(--ink-2); line-height: 1.4; }
+.help-ok { justify-self: start; border: 0; border-radius: 99px; background: var(--accent); color: #fff; font: 600 14px/1 var(--font); padding: 9px 18px; cursor: pointer; }
+.help-open { margin-top: 6px; font-size: 13.5px; }
 .city-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .city-chips button { border: 0; background: var(--cell); color: var(--ink); font: 500 13.5px/1.2 var(--font); padding: 8px 14px; border-radius: 99px; cursor: pointer; transition: background 0.15s ease; }
 .city-chips button:hover { background: var(--fill-strong); }
@@ -483,6 +494,7 @@ input[type="date"] {
 .stat-tile { text-align: center; justify-items: center; padding-block: clamp(40px, 6vw, 64px); }
 .mega { font-family: var(--font-display); font-size: clamp(56px, 11vw, 128px); font-weight: 700; letter-spacing: -0.045em; line-height: 1; }
 .stat-tile p { font-size: clamp(17px, 2vw, 21px); max-width: 40ch; }
+.stat-tile p.stat-src { font-size: 13px; color: var(--ink-2); max-width: 52ch; }
 
 .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); counter-reset: s; }
 .steps li { counter-increment: s; background: var(--surface); border-radius: 22px; padding: 22px; display: grid; gap: 6px; align-content: start; }
@@ -558,7 +570,24 @@ input[type="date"] {
           <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
           <span>Risk comes from a Decision Tree trained on 3,000 real BC fire and weather records (2010–2025), run on real weather for the date you pick.</span>
         </p>
+        <button type="button" class="text-btn help-open" id="help-open" hidden>How to use this map</button>
       </header>
+
+      <section class="help-card" id="help-card" aria-labelledby="help-title">
+        <div class="help-top">
+          <h2 id="help-title">How to use this map</h2>
+          <button type="button" class="help-close" id="help-close" aria-label="Close the guide">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <ol class="help-steps">
+          <li><b>Pick a place.</b> Click the map, tap a city, type an address, or tap ➤ for your location.</li>
+          <li><b>Choose how far to look.</b> "Spot" shows one place. 5 to 50 km shows everything in a circle.</li>
+          <li><b>Read the results below:</b> fire risk and how the AI decided, the animals that live there, and how many people.</li>
+        </ol>
+        <p class="help-tip">Try this: under <b>Weather</b>, tap <b>Wet June</b>, then <b>Heat dome</b>, and watch BC change colour.</p>
+        <button type="button" class="help-ok" id="help-ok">Got it</button>
+      </section>
 
       <section class="sec">
         <h2 class="sec-title">Find a place</h2>
@@ -882,8 +911,9 @@ input[type="date"] {
       </div>
 
       <div class="tile stat-tile">
-        <span class="mega fire-text">886,300 ha</span>
-        <p>of BC forest burned in last year's wildfire season, along with the habitat it gave to the animals living there.</p>
+        <span class="mega fire-text">886,400 ha</span>
+        <p>of British Columbia burned by wildfires in 2025, along with the habitat it gave to the animals living there.</p>
+        <p class="stat-src">Total area of all 1,396 wildfires in 2025. Source: BC Wildfire Service, Fire Incident Locations – Historical.</p>
       </div>
 
       <div class="block">
@@ -1503,6 +1533,21 @@ input[type="date"] {
     if (li) { e.preventDefault(); pickResult(+li.dataset.i); }
   });
   searchBox.addEventListener("blur", () => setTimeout(closeSearch, 150));
+
+  /* "How to use" guide: shown until the visitor closes it; remembered in this browser only. */
+  const helpCard = $("help-card"), helpOpen = $("help-open");
+  const setHelp = show => {
+    helpCard.hidden = !show;
+    helpOpen.hidden = show;
+    try { localStorage.setItem("prefire-help-hidden", show ? "0" : "1"); } catch (e) { /* storage blocked: fine */ }
+  };
+  let helpHidden = false;
+  try { helpHidden = localStorage.getItem("prefire-help-hidden") === "1"; } catch (e) { /* show the guide */ }
+  helpCard.hidden = helpHidden;
+  helpOpen.hidden = !helpHidden;
+  $("help-ok").addEventListener("click", () => setHelp(false));
+  $("help-close").addEventListener("click", () => setHelp(false));
+  helpOpen.addEventListener("click", () => setHelp(true));
 
   /* Current location: the browser asks the visitor for permission first. */
   const locateBtn = $("locate"), findStatus = $("find-status");
