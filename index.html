@@ -331,6 +331,16 @@ input[type="date"] {
 .search-list li small { display: block; font-size: 12px; color: var(--ink-2); }
 .search-list li[aria-selected="true"], .search-list li:hover { background: var(--accent-soft); }
 .search-list li.none { cursor: default; color: var(--ink-2); background: none; }
+.search-list li.recent-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px 4px; cursor: default; background: none; font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.search-list .clear-all { border: 0; background: none; padding: 2px 4px; color: var(--accent); font: 600 12.5px/1.2 var(--font); cursor: pointer; border-radius: 6px; }
+.search-list .clear-all:hover { background: var(--accent-soft); }
+.search-list li.recent { display: flex; align-items: center; gap: 10px; padding-right: 4px; }
+.search-list li.recent > svg { width: 16px; height: 16px; flex: none; color: var(--ink-3); }
+.search-list li.recent .rt { flex: 1; min-width: 0; }
+.search-list .del { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 50%; background: none; color: var(--ink-2); cursor: pointer; }
+.search-list .del svg { width: 14px; height: 14px; }
+.search-list .del:hover { background: var(--fill-strong); color: var(--ink); }
+.search-list li.recent-foot { cursor: default; background: none; font-size: 11.5px; color: var(--ink-3); padding: 6px 10px 4px; }
 .locate-btn { flex: none; display: grid; place-items: center; width: 32px; height: 32px; margin-right: -6px; border: 0; border-radius: 8px; background: none; color: var(--accent); cursor: pointer; }
 .locate-btn svg { width: 18px; height: 18px; }
 .locate-btn:hover { background: var(--accent-soft); }
@@ -1635,7 +1645,26 @@ input[type="date"] {
 
   /* Address search: BC Address Geocoder (BC government, free, no key needed). */
   const searchBox = $("search"), searchList = $("search-list");
-  let searchTimer = 0, searchCtrl = null, results = [], activeIdx = -1;
+  let searchTimer = 0, searchCtrl = null, results = [], activeIdx = -1, listMode = "results";
+
+  /* Recent searches: kept only in this browser (localStorage), newest first, up to 8. */
+  const RECENT_KEY = "prefire-recent-searches";
+  const loadRecent = () => {
+    try { const v = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]"); return Array.isArray(v) ? v.filter(r => r && r.name && isFinite(r.lat) && isFinite(r.lon)) : []; }
+    catch (e) { return []; }
+  };
+  const saveRecent = list => { try { localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 8))); } catch (e) { /* storage blocked: history just isn't kept */ } };
+  const addRecent = r => saveRecent([{ name: r.name, lat: r.lat, lon: r.lon }, ...loadRecent().filter(x => x.name !== r.name)]);
+  const ICON_CLOCK = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
+  function showRecent() {
+    const list = loadRecent();
+    if (!list.length) { closeSearch(); return; }
+    results = list;
+    listMode = "recent";
+    activeIdx = -1;
+    renderResults();
+  }
+
   function closeSearch() {
     searchList.hidden = true;
     searchBox.setAttribute("aria-expanded", "false");
@@ -1645,6 +1674,16 @@ input[type="date"] {
   function renderResults(msg) {
     if (msg) {
       searchList.innerHTML = `<li class="none" role="option" aria-disabled="true">${esc(msg)}</li>`;
+    } else if (listMode === "recent") {
+      searchList.innerHTML = `<li class="recent-head" role="presentation"><span>Recent searches</span><button type="button" class="clear-all" data-clear>Clear all</button></li>` +
+        results.map((r, i) => {
+          const [main, ...rest] = r.name.split(", ");
+          return `<li role="option" class="recent" id="sr-${i}" data-i="${i}" aria-selected="${i === activeIdx}">${ICON_CLOCK}
+            <span class="rt">${esc(main)}<small>${esc(rest.join(", "))}</small></span>
+            <button type="button" class="del" data-del="${i}" aria-label="Remove ${esc(r.name)} from recent searches" title="Remove">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></li>`;
+        }).join("") +
+        `<li class="recent-foot" role="presentation">Saved only on this device.</li>`;
     } else {
       searchList.innerHTML = results.map((r, i) => {
         const [main, ...rest] = r.name.split(", ");
@@ -1665,6 +1704,7 @@ input[type="date"] {
       const seen = new Set();
       results = (json.features || []).map(f => ({ name: f.properties.fullAddress, lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] }))
         .filter(r => r.name && !seen.has(r.name) && seen.add(r.name));
+      listMode = "results";
       activeIdx = -1;
       renderResults(results.length ? "" : "No places found. Try a town name or a full street address.");
     } catch (e) {
@@ -1674,6 +1714,7 @@ input[type="date"] {
   function pickResult(i) {
     const r = results[i];
     if (!r) return;
+    addRecent(r);
     searchBox.value = r.name;
     closeSearch();
     markCity(null);
@@ -1682,9 +1723,17 @@ input[type="date"] {
   searchBox.addEventListener("input", () => {
     clearTimeout(searchTimer);
     const q = searchBox.value.trim();
-    if (q.length < 3) { closeSearch(); return; }
+    if (searchCtrl) searchCtrl.abort();
+    if (q.length < 3) { showRecent(); return; }
     searchTimer = setTimeout(() => runSearch(q), 250);
   });
+  searchBox.addEventListener("focus", () => { if (searchBox.value.trim().length < 3) showRecent(); });
+  function removeRecent(i) {
+    const r = results[i];
+    if (!r) return;
+    saveRecent(loadRecent().filter(x => x.name !== r.name));
+    showRecent();
+  }
   searchBox.addEventListener("keydown", e => {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       if (!results.length || searchList.hidden) return;
@@ -1694,11 +1743,18 @@ input[type="date"] {
     } else if (e.key === "Enter") {
       e.preventDefault();
       if (results.length && !searchList.hidden) pickResult(activeIdx >= 0 ? activeIdx : 0);
+    } else if (e.key === "Delete" && listMode === "recent" && activeIdx >= 0 && !searchList.hidden) {
+      e.preventDefault();
+      removeRecent(activeIdx);
     } else if (e.key === "Escape") {
       closeSearch();
     }
   });
   searchList.addEventListener("mousedown", e => {
+    // mousedown (not click) so the search box keeps focus and the list stays open
+    if (e.target.closest("[data-clear]")) { e.preventDefault(); saveRecent([]); closeSearch(); return; }
+    const del = e.target.closest("[data-del]");
+    if (del) { e.preventDefault(); removeRecent(+del.dataset.del); return; }
     const li = e.target.closest("li[data-i]");
     if (li) { e.preventDefault(); pickResult(+li.dataset.i); }
   });
