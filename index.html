@@ -198,6 +198,14 @@ label.row { cursor: pointer; }
 .icon svg { width: 17px; height: 17px; }
 .i-orange { background: #FF9500; } .i-red { background: #FF3B30; } .i-blue { background: #007AFF; }
 .i-purple { background: #AF52DE; }
+.dec-chart { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; align-items: end; height: 92px; padding-top: 4px; }
+.dec-chart div { display: grid; grid-template-rows: auto 1fr auto; justify-items: center; height: 100%; gap: 3px; min-width: 0; }
+.dec-chart .dv { font-size: 10.5px; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.dec-chart .db { width: 100%; max-width: 22px; align-self: end; border-radius: 4px 4px 2px 2px; background: #FF9F0A; min-height: 2px; }
+.dec-chart .dl { font-size: 10.5px; color: var(--ink-2); }
+.fire-btn { display: inline-flex; align-items: center; gap: 5px; margin-top: 2px; border: 0; background: rgba(255, 69, 58, 0.12); color: #D70015; font: 500 12.5px/1.2 var(--font); padding: 5px 10px 5px 8px; border-radius: 99px; cursor: pointer; justify-self: start; }
+.fire-btn[aria-pressed="true"] { background: #FF453A; color: #fff; }
+.fire-btn svg { width: 14px; height: 14px; }
 .herd-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .herd-list button { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; text-align: left; border: 0; background: none; padding: 8px 6px; border-radius: 10px; cursor: pointer; font: inherit; color: var(--ink); }
 .herd-list button:hover { background: var(--fill); }
@@ -790,6 +798,12 @@ input[type="date"] {
         <h2 class="sec-title">People here</h2>
         <div class="list pad" id="people-card" aria-live="polite"></div>
         <p class="sec-foot">Statistics Canada 2021 Census, via the BC Data Catalogue.</p>
+      </section>
+
+      <section class="sec" id="fires-sec">
+        <h2 class="sec-title">Past fires near here</h2>
+        <div class="list pad" id="fires-card" aria-live="polite"></div>
+        <p class="sec-foot">Fires that grew to 10 ha or more, the same size Prefire calls a big fire. Records from 1950 to 2025; older records may be less complete. Source: BC Wildfire Service, Fire Incident Locations – Historical.</p>
       </section>
     </aside>
   </section>
@@ -1705,12 +1719,14 @@ input[type="date"] {
       $("cell-card").innerHTML = msg;
       $("wild-card").innerHTML = msg;
       $("people-card").innerHTML = msg;
+      $("fires-card").innerHTML = msg;
       return;
     }
     place = { lat, lon, label, mine };
     drawPlace(fit);
     selectCell(c);
     loadPlace(lat, lon);
+    loadFires(lat, lon);
     if (scroll) showSelected();
   }
   cityButtons.forEach(btn => btn.addEventListener("click", () => {
@@ -2281,6 +2297,110 @@ input[type="date"] {
     if (dv && dt) html += `<div class="mini-row"><span>${esc(dv.CENSUS_DIVISION_NAME)} region</span><b>${nf(dt)} people</b></div>${areaBtn("cd", "Show region border")}`;
     $("people-card").innerHTML = html;
   }
+
+  /* ---------------- Past fires near here ----------------
+     Big fires (10 ha or more) from the BC Wildfire Service historical records, 1950–2025, within the chosen
+     radius (25 km in Spot mode). Read live from the BC Data Catalogue. */
+  const FIRE_LAYER = "WHSE_LAND_AND_NATURAL_RESOURCE.PROT_HISTORICAL_INCIDENTS_SP";
+  const pastFireLayer = L.layerGroup().addTo(map);
+  let firesCtrl = null, firesData = null, firesShown = false;
+  const fireName = f => {
+    const n = (f.INCIDENT_NAME || "").trim(), g = (f.GEOGRAPHIC_DESCRIPTION || "").trim();
+    const nice = s => s && s === s.toUpperCase() ? s.toLowerCase().replace(/\b\w/g, ch => ch.toUpperCase()) : s;
+    return nice(n && !/holdover|^\d/i.test(n) ? n : g) || `Fire ${f.FIRE_NUMBER || ""}`.trim();
+  };
+  const causeName = c => c === "Person" ? "people" : c === "Lightning" ? "lightning" : "unknown cause";
+  const fireRadius = ha => Math.max(3, Math.min(14, 2 + Math.sqrt(ha) / 18));
+  function drawPastFires() {
+    pastFireLayer.clearLayers();
+    if (!firesShown || !firesData) return;
+    firesData.list.forEach(f => {
+      if (!isFinite(f.LATITUDE) || !isFinite(f.LONGITUDE)) return;
+      L.circleMarker([f.LATITUDE, f.LONGITUDE], { renderer: canvas, radius: fireRadius(f.CURRENT_SIZE),
+        color: "#fff", weight: 1, fillColor: "#FF453A", fillOpacity: 0.75, interactive: false }).addTo(pastFireLayer);
+    });
+  }
+  async function loadFires(lat, lon) {
+    if (firesCtrl) firesCtrl.abort();
+    firesCtrl = new AbortController();
+    firesData = null; firesShown = false; drawPastFires();
+    const km = radiusKm || 25;
+    $("fires-card").innerHTML = loadingHtml();
+    const p = new URLSearchParams({ service: "WFS", version: "2.0.0", request: "GetFeature", typeName: "pub:" + FIRE_LAYER, outputFormat: "json", count: "3000",
+      propertyName: "FIRE_NUMBER,FIRE_YEAR,FIRE_CAUSE,CURRENT_SIZE,INCIDENT_NAME,GEOGRAPHIC_DESCRIPTION,LATITUDE,LONGITUDE",
+      CQL_FILTER: `FIRE_TYPE='Fire' AND CURRENT_SIZE>=10 AND DWITHIN(SHAPE,SRID=4326;POINT(${lon.toFixed(5)} ${lat.toFixed(5)}),${km * 1000},meters)` });
+    try {
+      const json = await getJson(WFS + "?" + p, firesCtrl.signal);
+      const list = json.features.map(f => f.properties).filter(f => f.CURRENT_SIZE >= 10)
+        .map(f => ({ ...f, LATITUDE: +f.LATITUDE, LONGITUDE: +f.LONGITUDE, CURRENT_SIZE: +f.CURRENT_SIZE, FIRE_YEAR: +f.FIRE_YEAR }));
+      firesData = { list, km };
+      renderFires();
+    } catch (e) {
+      if (e.name === "AbortError") return;
+      $("fires-card").innerHTML = `<p class="empty">Fire records couldn't load right now. Pick the place again to retry.</p>`;
+    }
+  }
+  function renderFires() {
+    const { list, km } = firesData;
+    if (!list.length) {
+      $("fires-card").innerHTML = `<p class="empty">No fires of 10 ha or more were recorded within ${km} km since 1950.</p>`;
+      return;
+    }
+    const area = list.reduce((a, f) => a + f.CURRENT_SIZE, 0);
+    const byCause = c => list.filter(f => f.FIRE_CAUSE === c).length;
+    const people = byCause("Person"), light = byCause("Lightning");
+    const recent = list.filter(f => f.FIRE_YEAR >= 2010).length;
+    const top = list.slice().sort((a, b) => b.CURRENT_SIZE - a.CURRENT_SIZE);
+    const latest = Math.max(...list.map(f => f.FIRE_YEAR));
+    const pct = n => Math.round(n / list.length * 100) + "%";
+    const fmtHa = ha => ha >= 1e6 ? (ha / 1e6).toFixed(2) + "M" : nf(ha);
+    // Fires per decade, 1950s to 2020s
+    const decades = [1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020].map(d => ({ d, n: list.filter(f => f.FIRE_YEAR >= d && f.FIRE_YEAR < d + 10).length }));
+    const maxN = Math.max(1, ...decades.map(x => x.n));
+    let html = `<div class="big-stat"><b>${nf(list.length)}</b><span>big fires within ${km} km since 1950</span></div>
+      <div class="metrics">
+        <div class="metric"><span>Area burned</span><b>${fmtHa(area)}<small>ha</small></b></div>
+        <div class="metric"><span>Largest fire</span><b>${fmtHa(top[0].CURRENT_SIZE)}<small>ha, ${top[0].FIRE_YEAR}</small></b></div>
+        <div class="metric"><span>Started by people</span><b>${pct(people)}</b></div>
+        <div class="metric"><span>Started by lightning</span><b>${pct(light)}</b></div>
+      </div>
+      <p class="sp-meta">${nf(recent)} of these happened from 2010 to 2025, the years Prefire learned from. The most recent was in ${latest}.</p>
+      <div class="sub-title">Big fires per decade</div>
+      <div class="dec-chart" role="img" aria-label="Big fires per decade: ${decades.map(x => `${x.d}s ${x.n}`).join(", ")}">
+        ${decades.map(x => `<div><span class="dv">${x.n}</span><span class="db" style="height:${Math.round(x.n / maxN * 100)}%"></span><span class="dl">${String(x.d).slice(2)}s</span></div>`).join("")}
+      </div>
+      <button type="button" class="fire-btn" id="fires-toggle" aria-pressed="${firesShown}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c1 4 6.5 5.6 6.5 11.4a6.5 6.5 0 0 1-13 0c0-3.1 1.8-4.9 3.1-6 .4 2 1.4 2.7 2 2.1 1.2-1.1.4-4.3 1.4-7.5z" fill="currentColor"/></svg>
+        <span>${firesShown ? "Hide fires" : "Show fires on map"}</span></button>
+      <div class="divider"></div>
+      <div class="sub-title">Biggest fires</div>
+      <ul class="herd-list">${top.slice(0, 5).map((f, i) => `<li><button type="button" data-fire="${list.indexOf(f)}">
+        <span class="hn">${esc(fireName(f))}</span><span class="hp">${fmtHa(f.CURRENT_SIZE)} ha</span>
+        <span class="hm">${f.FIRE_YEAR} · started by ${causeName(f.FIRE_CAUSE)}</span></button></li>`).join("")}</ul>`;
+    $("fires-card").innerHTML = html;
+  }
+  $("fires-card").addEventListener("click", e => {
+    if (!firesData) return;
+    if (e.target.closest("#fires-toggle")) {
+      firesShown = !firesShown;
+      drawPastFires();
+      renderFires();
+      if (firesShown && place) {
+        const b = L.latLng(place.lat, place.lon).toBounds(firesData.km * 2000);
+        map.fitBounds(b, { paddingTopLeft: [panelPad() + 30, 30], paddingBottomRight: [30, 30], animate: false });
+      }
+      return;
+    }
+    const b = e.target.closest("[data-fire]");
+    if (!b) return;
+    const f = firesData.list[+b.dataset.fire];
+    if (!isFinite(f.LATITUDE)) return;
+    if (!firesShown) { firesShown = true; drawPastFires(); renderFires(); }
+    L.circleMarker([f.LATITUDE, f.LONGITUDE], { renderer: canvas, radius: fireRadius(f.CURRENT_SIZE) + 4, color: "#fff", weight: 3, fill: false, interactive: false }).addTo(pastFireLayer);
+    const Z = Math.max(map.getZoom(), 9);
+    const target = map.unproject(map.project([f.LATITUDE, f.LONGITUDE], Z).subtract([panelPad() / 2, 0]), Z);
+    map.setView(target, Z, { animate: false });
+  });
 
   /* ---------------- Tree diagram ---------------- */
   function renderTree() {
