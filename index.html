@@ -348,6 +348,18 @@ input[type="date"] {
 @keyframes pulse { 50% { opacity: 0.35; } }
 .find-status { margin: 0; font-size: 12.5px; color: var(--ink-2); padding: 0 4px; }
 .radius-row { display: grid; gap: 6px; }
+.fc-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 0 2px; margin-top: 4px; }
+.fc-head small { font-size: 11.5px; color: var(--ink-2); }
+.fc-strip { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; background: var(--cell); border-radius: 12px; padding: 6px; }
+.fc-strip button { display: grid; justify-items: center; gap: 2px; border: 0; background: none; border-radius: 9px; padding: 6px 0 5px; cursor: pointer; color: var(--ink); font: inherit; min-width: 0; }
+.fc-strip button:hover { background: var(--fill); }
+.fc-strip button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.fc-strip .fc-day { font-size: 10.5px; font-weight: 600; letter-spacing: 0.01em; }
+.fc-strip .fc-num { font-size: 14px; font-weight: 700; line-height: 1; }
+.fc-strip .fc-bar { width: 10px; height: 34px; border-radius: 5px; background: var(--fill); display: flex; flex-direction: column; overflow: hidden; margin: 3px 0 1px; }
+.fc-strip .fc-bar span { display: block; width: 100%; flex: none; }
+.fc-strip button[aria-pressed="true"] .fc-bar { background: rgba(255,255,255,0.3); }
+.fc-strip .fc-pct { font-size: 10.5px; font-variant-numeric: tabular-nums; opacity: 0.85; }
 .radius-label { font-size: 13px; font-weight: 600; color: var(--ink-2); padding: 0 2px; }
 .area-sum { display: grid; gap: 10px; }
 .mini-row small.of { font-weight: 400; color: var(--ink-2); font-size: 12px; }
@@ -709,6 +721,8 @@ input[type="date"] {
           <input type="radio" name="preset" id="p-fires" value="2023-08-17"><label for="p-fires">Shuswap fires<small>17 Aug 2023</small></label>
           <input type="radio" name="preset" id="p-wet" value="2022-06-20"><label for="p-wet">Wet June<small>20 June 2022</small></label>
         </div>
+        <div class="fc-head"><span class="radius-label">Next 7 days</span><small>Bar: risk mix · %: High or Extreme</small></div>
+        <div class="fc-strip" id="fc-strip" role="group" aria-label="Fire risk forecast, today and the next 7 days"></div>
         <p class="sec-foot" id="wx-status">Loading real weather…</p>
         <h2 class="sec-title">What if?</h2>
         <div class="list">
@@ -1174,36 +1188,104 @@ input[type="date"] {
     });
   });
   const wxCache = new Map();
-  async function fetchWeather(date) {
-    if (wxCache.has(date)) return wxCache.get(date);
-    const recent = daysBetween(date, TODAY) <= 80;
-    const base = recent ? "https://api.open-meteo.com/v1/forecast" : "https://archive-api.open-meteo.com/v1/archive";
-    const list = [...NODES.values()];
+  const FC_DAYS = 7;                                   // forecast days after today
+  const FC_LAST = addDays(TODAY, FC_DAYS);
+  const NODE_LIST = [...NODES.values()];
+  // Ask Open-Meteo for daily weather at every 1° node, 100 locations per request.
+  async function fetchNodes(base, params) {
     const chunks = [];
-    for (let i = 0; i < list.length; i += 100) chunks.push(list.slice(i, i + 100));
+    for (let i = 0; i < NODE_LIST.length; i += 100) chunks.push(NODE_LIST.slice(i, i + 100));
     const results = await Promise.all(chunks.map(async ch => {
       const q = new URLSearchParams({
-        latitude: ch.map(n => n.lat).join(","), longitude: ch.map(n => n.lon).join(","),
-        start_date: addDays(date, -7), end_date: date, timezone: "America/Vancouver",
-        daily: "temperature_2m_max,relative_humidity_2m_min,wind_speed_10m_max,precipitation_sum",
+        latitude: ch.map(n => n.lat).join(","), longitude: ch.map(n => n.lon).join(","), timezone: "America/Vancouver",
+        daily: "temperature_2m_max,relative_humidity_2m_min,wind_speed_10m_max,precipitation_sum", ...params,
       });
       const res = await fetch(base + "?" + q);
       if (!res.ok) throw new Error("Weather service error " + res.status);
       const json = await res.json();
       return Array.isArray(json) ? json : [json];
     }));
+    return results.flat();
+  }
+  // The four tree inputs for the day at index i: that day's values, plus rain over the 7 days before it.
+  function nodeDay(d, i) {
+    const t = d.temperature_2m_max || [], h = d.relative_humidity_2m_min || [], w = d.wind_speed_10m_max || [], p = d.precipitation_sum || [];
+    const rainDays = p.slice(i - 7, i);
+    const ok = [t[i], h[i], w[i]].every(v => typeof v === "number") && rainDays.length === 7 && rainDays.every(v => typeof v === "number");
+    return ok ? { temp: t[i], rh: h[i], wind: w[i], rain: rainDays.reduce((a, b) => a + b, 0) } : null;
+  }
+  /* The next 7 days: one download gives the past 7 days, today and the next 7 (15 days),
+     which is enough to work out all four inputs for today and every forecast day. */
+  let weekPromise = null;
+  function fetchWeek() {
+    if (!weekPromise) {
+      weekPromise = fetchNodes("https://api.open-meteo.com/v1/forecast", { past_days: "7", forecast_days: String(FC_DAYS + 1) })
+        .then(rows => {
+          for (let dd = 0; dd <= FC_DAYS; dd++) {
+            const wx = new Map();
+            rows.forEach((r, k) => {
+              const v = nodeDay(r.daily || {}, 7 + dd);
+              if (v) wx.set(nodeKey(NODE_LIST[k].lat, NODE_LIST[k].lon), v);
+            });
+            if (wx.size >= NODES.size * 0.5) wxCache.set(addDays(TODAY, dd), wx);
+          }
+          renderForecast();
+        })
+        .catch(e => { weekPromise = null; throw e; });
+    }
+    return weekPromise;
+  }
+  async function fetchWeather(date) {
+    if (wxCache.has(date)) return wxCache.get(date);
+    if (date >= TODAY && date <= FC_LAST) {
+      await fetchWeek();
+      if (wxCache.has(date)) return wxCache.get(date);
+      throw new Error("Forecast not available for this day");
+    }
+    const recent = daysBetween(date, TODAY) <= 80;
+    const base = recent ? "https://api.open-meteo.com/v1/forecast" : "https://archive-api.open-meteo.com/v1/archive";
+    const rows = await fetchNodes(base, { start_date: addDays(date, -7), end_date: date });
     const wx = new Map();
-    let i = 0;
-    results.flat().forEach(r => {
-      const n = list[i++], d = r.daily || {};
-      const t = d.temperature_2m_max || [], h = d.relative_humidity_2m_min || [], w = d.wind_speed_10m_max || [], p = d.precipitation_sum || [];
-      const rainDays = p.slice(0, 7);
-      const ok = [t[7], h[7], w[7]].every(v => typeof v === "number") && rainDays.length === 7 && rainDays.every(v => typeof v === "number");
-      if (ok) wx.set(nodeKey(n.lat, n.lon), { temp: t[7], rh: h[7], wind: w[7], rain: rainDays.reduce((a, b) => a + b, 0) });
+    rows.forEach((r, k) => {
+      const v = nodeDay(r.daily || {}, 7);
+      if (v) wx.set(nodeKey(NODE_LIST[k].lat, NODE_LIST[k].lon), v);
     });
     if (wx.size < NODES.size * 0.5) throw new Error("Weather data not available for this date yet");
     wxCache.set(date, wx);
     return wx;
+  }
+
+  /* "Next 7 days" strip: share of BC at High or Extreme risk each day, from the forecast alone (no What-if changes). */
+  function renderForecast() {
+    const strip = $("fc-strip");
+    if (!strip) return;
+    let html = "";
+    for (let dd = 0; dd <= FC_DAYS; dd++) {
+      const date = addDays(TODAY, dd), wx = wxCache.get(date);
+      let pct = null, bar = "";
+      if (wx) {
+        const t = [0, 0, 0, 0];
+        cells.forEach(c => {
+          const x = cellWeather(c, wx);
+          if (x) t[predict(x).cls] += c.ha;
+        });
+        const all = t.reduce((a, b) => a + b, 0);
+        if (all) {
+          pct = (t[2] + t[3]) / all;
+          // Stacked bar, Extreme on top down to Low at the bottom
+          bar = [3, 2, 1, 0].map(i => t[i] > 0 ? `<span style="height:${(t[i] / all * 100).toFixed(1)}%;background:${CLASSES[i].color}"></span>` : "").join("");
+        }
+      }
+      const d = new Date(date + "T12:00:00Z");
+      const day = dd === 0 ? "Today" : d.toLocaleDateString("en-CA", { weekday: "short", timeZone: "UTC" });
+      const num = d.getUTCDate();
+      html += `<button type="button" data-date="${date}" aria-pressed="${wxDate === date}"
+          aria-label="${dd === 0 ? "Today" : d.toLocaleDateString("en-CA", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" })}${pct == null ? "" : `, ${Math.round(pct * 100)}% of BC at High or Extreme risk`}">
+        <span class="fc-day">${day}</span><span class="fc-num">${num}</span>
+        <span class="fc-bar">${bar}</span>
+        <span class="fc-pct">${pct == null ? "–" : Math.round(pct * 100) + "%"}</span></button>`;
+    }
+    strip.innerHTML = html;
   }
   function cellWeather(c, wx) {
     const fy = c.clat - Math.floor(c.clat), fx = c.clon - Math.floor(c.clon);
@@ -1231,8 +1313,10 @@ input[type="date"] {
       const wx = await fetchWeather(date);
       if (token !== wxToken) return;
       cells.forEach(c => { c.base = cellWeather(c, wx) || baseWeather(c.clat, c.clon); });
-      const month = +date.slice(5, 7);
-      status.textContent = `Real weather for ${fmtDate(date)}${date === TODAY ? " (today's forecast)" : ""}, from Open-Meteo.` +
+      const month = +date.slice(5, 7), ahead = daysBetween(TODAY, date);
+      status.textContent = (ahead > 0
+          ? `Forecast weather for ${fmtDate(date)} (${ahead} day${ahead > 1 ? "s" : ""} ahead), from Open-Meteo. Forecasts get less certain the further ahead they go.`
+          : `Real weather for ${fmtDate(date)}${date === TODAY ? " (today's forecast)" : ""}, from Open-Meteo.`) +
         (month < 4 || month > 10 ? " Note: the tree learned from fire season (April to October), so winter results are less reliable." : "");
     } catch (e) {
       if (token !== wxToken) return;
@@ -1240,6 +1324,7 @@ input[type="date"] {
       status.textContent = `Couldn't load real weather (${e.message}). Showing a simulated summer day instead.`;
     }
     recompute();
+    renderForecast();
   }
 
   /* ---------------- What-if adjustments ---------------- */
@@ -1289,7 +1374,7 @@ input[type="date"] {
   };
   const gibsAttr = 'Imagery: <a href="https://earthdata.nasa.gov/gibs" target="_blank" rel="noopener">NASA GIBS</a>';
   const dateInput = $("gibs-date");
-  dateInput.max = TODAY;
+  dateInput.max = FC_LAST;
   dateInput.value = TODAY;
   // NASA satellite images arrive about 2 days late, so recent dates show the newest available day.
   const SAT_LATEST = addDays(TODAY, -2);
@@ -2247,7 +2332,7 @@ input[type="date"] {
   }));
   function setDate(date) {
     if (!date) return;
-    if (date > TODAY) date = TODAY;
+    if (date > FC_LAST) date = FC_LAST;
     dateInput.value = date;
     const s = satDate(date);
     lstLayer.setUrl(GIBS.lst.url(s));
@@ -2261,6 +2346,10 @@ input[type="date"] {
     loadWeather(date);
   }
   dateInput.addEventListener("change", () => setDate(dateInput.value));
+  $("fc-strip").addEventListener("click", e => {
+    const b = e.target.closest("[data-date]");
+    if (b) setDate(b.dataset.date);
+  });
   const toggle = (id, layer) => $(id).addEventListener("change", e => {
     e.target.checked ? layer.addTo(map) : map.removeLayer(layer);
     renderLegend();
@@ -2311,6 +2400,7 @@ input[type="date"] {
   const kelowna = cellIndex.get(key(49.9, -119.5));
   if (kelowna) { goPlace(49.888, -119.496, { label: "Kelowna", scroll: false }); markCity([...cityButtons].find(b => b.textContent === "Kelowna")); }
   route();
+  renderForecast();
   loadWeather(TODAY);
 })();
 </script>
