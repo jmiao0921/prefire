@@ -435,6 +435,26 @@ input[type="date"] {
 .kpi { font-family: var(--font-display); font-size: 48px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; color: var(--ink-3); }
 .kpi.set { color: var(--ink); }
 .kpi-label { font-weight: 600; font-size: 17px; color: var(--ink) !important; }
+.table-tile { gap: 14px; }
+.table-scroll { overflow-x: auto; margin: 0 -4px; }
+.results { width: 100%; min-width: 620px; border-collapse: collapse; font-size: 15px; }
+.results th, .results td { text-align: left; padding: 12px 10px; border-bottom: 0.5px solid var(--hair); vertical-align: middle; }
+.results thead th { font-size: 12.5px; font-weight: 600; color: var(--ink-2); text-transform: none; }
+.results thead th small { font-weight: 400; }
+.results tbody th { font-weight: 600; color: var(--ink); }
+.results tbody th small { display: block; font-weight: 400; font-size: 12.5px; color: var(--ink-2); }
+.results tbody th .tag { margin-left: 6px; vertical-align: 2px; white-space: nowrap; display: inline-block; }
+.swipe-hint { display: none; font-size: 12.5px; color: var(--ink-2); margin: 0; }
+@media (max-width: 700px) {
+  .results tbody th .tag { display: table; margin: 4px 0 0; }
+  .swipe-hint { display: block; }
+}
+.results td { font-variant-numeric: tabular-nums; color: var(--ink); }
+.results td:nth-child(n+3) { white-space: nowrap; }
+.results td.na { color: var(--ink-3); }
+.results tr.mine th, .results tr.mine td { background: var(--accent-soft); }
+.results tr.base th, .results tr.base td { color: var(--ink-2); font-weight: 400; border-bottom: 0; }
+.table-note { color: var(--ink-2); font-size: 14px; line-height: 1.5; margin: 0; }
 .tag { justify-self: start; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 99px; background: var(--fill); color: var(--ink-2); }
 
 .tree-tile { padding: 20px; gap: 14px; }
@@ -774,6 +794,71 @@ input[type="date"] {
           <article class="tile"><span class="kpi set">68.5%</span><p class="kpi-label">Big fires caught</p><p>Of the days before a fire grew to 10 ha or more, how many the tree flagged.</p></article>
           <article class="tile"><span class="kpi set">Rain</span><p class="kpi-label">Most important clue</p><p>Rain over the past 7 days is the tree's first question. A dry week is the strongest warning sign.</p></article>
           <article class="tile"><span class="kpi set">3</span><p class="kpi-label">Questions, at most</p><p>Trees from 2 to 8 questions deep were tested. 3 scored best; deeper trees overfit.</p></article>
+        </div>
+      </div>
+
+      <div class="block">
+        <div class="block-head">
+          <h2>Three experiments.</h2>
+          <p>After the first model worked, I tested whether more clues, or a more complex AI, would predict better.</p>
+        </div>
+        <div class="tiles">
+          <article class="tile">
+            <span class="tag">Experiment 1</span>
+            <h3>Weather predicts big fires.</h3>
+            <span class="kpi set">69%</span>
+            <p>A 3-question tree using temperature, humidity, wind and 7-day rain beat guessing (50%). Big fires came after hot, dry weeks: 4°C hotter, with 60% less rain.</p>
+          </article>
+          <article class="tile">
+            <span class="tag">Experiment 2</span>
+            <h3>More clues helped a little.</h3>
+            <span class="kpi set">71.5%</span>
+            <p>I added 30-day rain, days since rain, weekly heat, evaporation, location, elevation and time of year. Drought clues alone added almost nothing; location added the most.</p>
+          </article>
+          <article class="tile">
+            <span class="tag">Experiment 3</span>
+            <h3>Simple held up better.</h3>
+            <span class="kpi set">66%</span>
+            <p>Trained only on 2010–2021 and tested on 2022–2025, the 4-clue weather tree beat the 12-clue tree. The bigger tree had learned where past fires were, not rules that last.</p>
+          </article>
+        </div>
+      </div>
+
+      <div class="block">
+        <div class="block-head">
+          <h2>Every model, side by side.</h2>
+          <p>The random test hides a random fifth of the examples. The future test is harder: models learn only from 2010–2021 and are graded on 2022–2025, years they have never seen.</p>
+        </div>
+        <div class="tile table-tile">
+          <p class="swipe-hint">Swipe the table sideways to see all the results →</p>
+          <div class="table-scroll">
+            <table class="results">
+              <thead>
+                <tr><th scope="col">Model</th><th scope="col">Clues</th><th scope="col">Random test</th><th scope="col">Future test</th><th scope="col">"High" alarms correct<br><small>future test</small></th></tr>
+              </thead>
+              <tbody>
+                <tr class="mine"><th scope="row">Decision Tree V1 <span class="tag">On this website</span></th><td>4 weather</td><td>69.3%</td><td><b>66.1%</b></td><td>76.4%</td></tr>
+                <tr><th scope="row">Decision Tree V2a</th><td>8 weather and drought</td><td>69.6%</td><td class="na">not tested</td><td class="na">–</td></tr>
+                <tr><th scope="row">Decision Tree V2b</th><td>12, adds location and time</td><td><b>71.5%</b></td><td>64.5%</td><td>76.4%</td></tr>
+                <tr><th scope="row">Random Forest <small>300 trees voting</small></th><td>12</td><td class="na">not tested</td><td><b>69.5%</b></td><td><b>80.0%</b></td></tr>
+                <tr class="base"><th scope="row">Just guessing</th><td>–</td><td>50.0%</td><td>61.1%</td><td>–</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="table-note">The future test years have more big-fire days (61%), partly because 2023 was a record fire season, so guessing "High" every time scores higher there. The Random Forest scored best but can't explain its decisions; the Decision Tree came within about 3 points while showing every step. The random-test row for V1 uses the same 5 hidden groups as V2a and V2b.</p>
+        </div>
+      </div>
+
+      <div class="block">
+        <div class="block-head">
+          <h2>What it can't do.</h2>
+          <p>Knowing the limits is part of the result.</p>
+        </div>
+        <div class="tiles two">
+          <article class="tile"><h3>Lightning and people</h3><p>Most BC fires are started by lightning, and many others by people. Weather can show when the land is ready to burn, but not where a spark will land.</p></article>
+          <article class="tile"><h3>Record years</h3><p>2023 was BC's most destructive fire season on record, with fires in unusual places. It was the hardest year to predict (62% correct for the 12-clue tree).</p></article>
+          <article class="tile"><h3>Learning places, not rules</h3><p>Adding location made the tree remember where past fires happened. That looked better on mixed years but worse on future years, a kind of overfitting.</p></article>
+          <article class="tile"><h3>Coarse weather</h3><p>Weather comes from a model grid with squares about 10 to 30 km wide, not from a station at each fire. Local wind and valley effects are smoothed out.</p></article>
         </div>
       </div>
     </div>
