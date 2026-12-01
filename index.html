@@ -198,6 +198,52 @@ label.row { cursor: pointer; }
 .icon svg { width: 17px; height: 17px; }
 .i-orange { background: #FF9500; } .i-red { background: #FF3B30; } .i-blue { background: #007AFF; }
 .i-purple { background: #AF52DE; }
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* Date button + iOS-style calendar */
+.date-btn { justify-self: end; border: 0; background: var(--fill); color: var(--accent); font: 500 15px/1 var(--font); padding: 8px 12px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+.date-btn:hover { background: var(--fill-strong); }
+.cal-backdrop { position: fixed; inset: 0; z-index: 3000; background: rgba(0, 0, 0, 0.38); display: grid; place-items: center; padding: 16px; animation: cal-fade 0.18s ease; }
+.cal-backdrop[hidden] { display: none; }
+.cal { width: min(400px, 100%); background: var(--surface); color: var(--ink); border-radius: 26px; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.35); padding: 20px 18px 14px; display: grid; gap: 12px; animation: cal-pop 0.22s cubic-bezier(0.3, 0.7, 0.4, 1); }
+@keyframes cal-fade { from { opacity: 0; } }
+@keyframes cal-pop { from { transform: scale(0.94); opacity: 0; } }
+.cal-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cal-title { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; color: var(--ink); font: 700 20px/1.2 var(--font); letter-spacing: -0.01em; padding: 6px 8px; margin-left: -8px; border-radius: 10px; cursor: pointer; }
+.cal-title:hover { background: var(--fill); }
+.cal-title svg { width: 16px; height: 16px; color: var(--accent); transition: transform 0.2s ease; }
+.cal-title[aria-expanded="true"] svg { transform: rotate(90deg); }
+.cal-nav { display: flex; gap: 4px; }
+.cal-nav button { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: var(--accent); cursor: pointer; }
+.cal-nav button svg { width: 22px; height: 22px; }
+.cal-nav button:hover { background: var(--fill); }
+.cal-nav button:disabled { color: var(--ink-3); opacity: 0.4; cursor: default; background: none; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px 0; }
+.cal-wd { font: 600 12px/1 var(--font); color: var(--ink-3); text-align: center; text-transform: uppercase; padding: 4px 0 8px; }
+.cal-day { position: relative; justify-self: center; width: 100%; max-width: 48px; aspect-ratio: 1; border: 0; border-radius: 50%; background: none; color: var(--ink); font: 400 19px/1 var(--font); font-variant-numeric: tabular-nums; cursor: pointer; }
+.cal-day:hover { background: var(--fill); }
+.cal-day.today { color: var(--accent); font-weight: 600; }
+.cal-day.sel { background: var(--accent); color: #fff; font-weight: 600; }
+.cal-day:disabled { color: var(--ink-3); opacity: 0.4; cursor: default; background: none; }
+.cal-day.fc::after { content: ""; position: absolute; left: 50%; bottom: 6px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--accent); opacity: 0.75; }
+.cal-day.sel.fc::after { background: #fff; }
+.cal-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.cal-pick button { border: 0; border-radius: 12px; background: var(--fill); color: var(--ink); font: 500 16px/1 var(--font); padding: 14px 0; cursor: pointer; }
+.cal-pick button:hover { background: var(--fill-strong); }
+.cal-pick button.sel { background: var(--accent); color: #fff; font-weight: 600; }
+.cal-pick button:disabled { opacity: 0.35; cursor: default; }
+.cal-note { margin: 0; min-height: 2.7em; font-size: 13px; line-height: 1.4; color: var(--ink-2); }
+.cal-note b { color: var(--ink); font-weight: 600; }
+.cal-foot { display: flex; justify-content: space-between; border-top: 0.5px solid var(--hair); padding-top: 10px; }
+.cal-foot button { border: 0; background: none; color: var(--accent); font: 600 16px/1 var(--font); padding: 8px 6px; border-radius: 8px; cursor: pointer; }
+.cal-foot button:hover { background: var(--fill); }
+@media (max-width: 520px) {
+  .cal-backdrop { place-items: end stretch; padding: 0; }
+  .cal { width: 100%; border-radius: 26px 26px 0 0; padding-bottom: calc(14px + env(safe-area-inset-bottom)); animation-name: cal-up; }
+  .cal-day { max-width: 52px; font-size: 20px; }
+}
+@keyframes cal-up { from { transform: translateY(40px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cal, .cal-backdrop { animation: none; } }
 .dec-chart { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; align-items: end; height: 92px; padding-top: 4px; }
 .dec-chart div { display: grid; grid-template-rows: auto 1fr auto; justify-items: center; height: 100%; gap: 3px; min-width: 0; }
 .dec-chart .dv { font-size: 10.5px; font-variant-numeric: tabular-nums; color: var(--ink-2); }
@@ -714,8 +760,9 @@ input[type="date"] {
           </label>
           <div class="row">
             <span class="icon i-pink"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3" fill="none" stroke="#fff" stroke-width="2"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></span>
-            <label for="gibs-date" class="row-label">Date</label>
-            <input type="date" id="gibs-date" min="2012-01-20">
+            <span class="row-label" id="date-label">Date</span>
+            <button type="button" class="date-btn" id="date-btn" aria-haspopup="dialog" aria-labelledby="date-label date-btn">Today</button>
+            <input type="hidden" id="gibs-date">
           </div>
         </div>
         <p class="sec-foot">The date sets the weather for the risk map, and the Thermal, Smoke and Active fires layers. Satellite images appear about 2 days later.</p>
@@ -1042,6 +1089,29 @@ input[type="date"] {
     </div>
   </section>
 </main>
+
+<!-- Calendar (opens from the Date button on the map) -->
+<div class="cal-backdrop" id="cal" hidden>
+  <div class="cal" role="dialog" aria-modal="true" aria-labelledby="cal-heading">
+    <h2 class="visually-hidden" id="cal-heading">Choose a date</h2>
+    <div class="cal-top">
+      <button type="button" class="cal-title" id="cal-title" aria-expanded="false">
+        <span id="cal-title-text">Month</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="cal-nav">
+        <button type="button" id="cal-prev" aria-label="Previous month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button type="button" id="cal-next" aria-label="Next month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+    </div>
+    <div id="cal-body"></div>
+    <p class="cal-note" id="cal-note"></p>
+    <div class="cal-foot">
+      <button type="button" id="cal-today">Today</button>
+      <button type="button" id="cal-close">Cancel</button>
+    </div>
+  </div>
+</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
@@ -1388,6 +1458,7 @@ input[type="date"] {
   const dateInput = $("gibs-date");
   dateInput.max = FC_LAST;
   dateInput.value = TODAY;
+  const CAL_MIN = "2012-01-20";   // first day the satellite fire layer has data
   // NASA satellite images arrive about 2 days late, so recent dates show the newest available day.
   const SAT_LATEST = addDays(TODAY, -2);
   const satDate = d => d > SAT_LATEST ? SAT_LATEST : d;
@@ -2451,7 +2522,9 @@ input[type="date"] {
   function setDate(date) {
     if (!date) return;
     if (date > FC_LAST) date = FC_LAST;
+    if (date < CAL_MIN) date = CAL_MIN;
     dateInput.value = date;
+    updateDateBtn();
     const s = satDate(date);
     lstLayer.setUrl(GIBS.lst.url(s));
     trueLayer.setUrl(GIBS.true.url(s));
@@ -2467,7 +2540,125 @@ input[type="date"] {
     renderForecast();
     loadWeather(date);
   }
-  dateInput.addEventListener("change", () => setDate(dateInput.value));
+  /* ---------------- Calendar ----------------
+     Only dates with accurate data can be picked: from 20 Jan 2012 (when the satellite fire layer and our
+     weather setup start) to 7 days ahead (the end of the forecast). */
+  const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const iso = (y, m, d) => `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  const ymOf = d => ({ y: +d.slice(0, 4), m: +d.slice(5, 7) - 1 });
+  const MIN_YM = ymOf(CAL_MIN), MAX_YM = ymOf(FC_LAST);
+  const ymNum = v => v.y * 12 + v.m;
+  let calView = ymOf(TODAY), calMode = "days";
+  function updateDateBtn() {
+    const d = dateInput.value || TODAY;
+    const label = d === TODAY ? "Today" : new Date(d + "T12:00:00Z").toLocaleDateString("en-CA", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+    $("date-btn").textContent = label;
+  }
+  function calNote() {
+    const winter = [10, 11, 0, 1, 2].includes(calView.m);
+    const hasForecast = ymNum(calView) >= ymNum(ymOf(TODAY)) && ymNum(calView) <= ymNum(MAX_YM);
+    if (calMode !== "days") return "Dates from <b>January 20, 2012</b> to <b>7 days ahead</b> can be picked.";
+    if (hasForecast) return `Days with a dot use the <b>weather forecast</b>. The next 3 days are the most reliable.${winter ? " Winter results are less reliable: the AI learned from April to October." : ""}`;
+    if (winter) return "<b>Winter month.</b> The AI learned from fire season (April to October), so winter results are less reliable.";
+    return "<b>Fire season.</b> April to October gives the most accurate results.";
+  }
+  function renderCal() {
+    const body = $("cal-body"), sel = dateInput.value || TODAY;
+    $("cal-title").setAttribute("aria-expanded", calMode !== "days");
+    $("cal-prev").hidden = $("cal-next").hidden = calMode !== "days";
+    if (calMode === "years") {
+      $("cal-title-text").textContent = `${MIN_YM.y} – ${MAX_YM.y}`;
+      let html = `<div class="cal-pick">`;
+      for (let y = MIN_YM.y; y <= MAX_YM.y; y++) html += `<button type="button" data-year="${y}" class="${y === calView.y ? "sel" : ""}">${y}</button>`;
+      body.innerHTML = html + `</div>`;
+    } else if (calMode === "months") {
+      $("cal-title-text").textContent = String(calView.y);
+      body.innerHTML = `<div class="cal-pick">${MONTHS.map((n, m) => {
+        const v = ymNum({ y: calView.y, m });
+        return `<button type="button" data-month="${m}" class="${m === calView.m ? "sel" : ""}" ${v < ymNum(MIN_YM) || v > ymNum(MAX_YM) ? "disabled" : ""}>${n.slice(0, 3)}</button>`;
+      }).join("")}</div>`;
+    } else {
+      $("cal-title-text").textContent = `${MONTHS[calView.m]} ${calView.y}`;
+      $("cal-prev").disabled = ymNum(calView) <= ymNum(MIN_YM);
+      $("cal-next").disabled = ymNum(calView) >= ymNum(MAX_YM);
+      const first = new Date(Date.UTC(calView.y, calView.m, 1)).getUTCDay();
+      const days = new Date(Date.UTC(calView.y, calView.m + 1, 0)).getUTCDate();
+      let html = `<div class="cal-grid" role="grid">` + ["S", "M", "T", "W", "T", "F", "S"].map((w, i) =>
+        `<span class="cal-wd" aria-hidden="true" title="${["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][i]}">${w}</span>`).join("");
+      for (let i = 0; i < first; i++) html += `<span></span>`;
+      for (let d = 1; d <= days; d++) {
+        const v = iso(calView.y, calView.m, d);
+        const off = v < CAL_MIN || v > FC_LAST;
+        const cls = ["cal-day", v === sel ? "sel" : "", v === TODAY ? "today" : "", v > TODAY && !off ? "fc" : ""].join(" ").trim();
+        const label = new Date(v + "T12:00:00Z").toLocaleDateString("en-CA", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+        html += `<button type="button" class="${cls}" data-day="${v}" aria-label="${label}${v === TODAY ? ", today" : ""}${v > TODAY && !off ? ", forecast" : ""}"
+          ${v === sel ? 'aria-current="date"' : ""} ${off ? "disabled" : ""} tabindex="${v === sel ? 0 : -1}">${d}</button>`;
+      }
+      body.innerHTML = html + `</div>`;
+      // Keyboard: the selected day (or the first one you can pick) takes focus
+      if (!body.querySelector('[tabindex="0"]:not(:disabled)')) {
+        const f = body.querySelector(".cal-day:not(:disabled)");
+        if (f) f.tabIndex = 0;
+      }
+    }
+    $("cal-note").innerHTML = calNote();
+  }
+  let calReturn = null;
+  function openCal() {
+    calView = ymOf(dateInput.value || TODAY);
+    calMode = "days";
+    renderCal();
+    calReturn = document.activeElement;
+    $("cal").hidden = false;
+    const f = $("cal-body").querySelector('.cal-day[tabindex="0"]') || $("cal-close");
+    f.focus();
+  }
+  function closeCal() {
+    $("cal").hidden = true;
+    if (calReturn && calReturn.focus) calReturn.focus();
+  }
+  $("date-btn").addEventListener("click", openCal);
+  $("cal-close").addEventListener("click", closeCal);
+  $("cal-today").addEventListener("click", () => { closeCal(); setDate(TODAY); });
+  $("cal").addEventListener("mousedown", e => { if (e.target === $("cal")) closeCal(); });
+  $("cal-prev").addEventListener("click", () => { calView = calView.m === 0 ? { y: calView.y - 1, m: 11 } : { y: calView.y, m: calView.m - 1 }; renderCal(); });
+  $("cal-next").addEventListener("click", () => { calView = calView.m === 11 ? { y: calView.y + 1, m: 0 } : { y: calView.y, m: calView.m + 1 }; renderCal(); });
+  $("cal-title").addEventListener("click", () => { calMode = calMode === "days" ? "years" : "days"; renderCal(); });
+  $("cal-body").addEventListener("click", e => {
+    const day = e.target.closest("[data-day]");
+    if (day && !day.disabled) { closeCal(); setDate(day.dataset.day); return; }
+    const yr = e.target.closest("[data-year]");
+    if (yr) { calView = { y: +yr.dataset.year, m: calView.m }; calMode = "months"; renderCal(); return; }
+    const mo = e.target.closest("[data-month]");
+    if (mo && !mo.disabled) {
+      calView = { y: calView.y, m: +mo.dataset.month };
+      // keep the view inside the allowed range
+      if (ymNum(calView) < ymNum(MIN_YM)) calView = { ...MIN_YM };
+      if (ymNum(calView) > ymNum(MAX_YM)) calView = { ...MAX_YM };
+      calMode = "days"; renderCal();
+    }
+  });
+  $("cal").addEventListener("keydown", e => {
+    if (e.key === "Escape") { e.preventDefault(); closeCal(); return; }
+    if (e.key === "Tab") {   // keep focus inside the calendar
+      const items = [...$("cal").querySelectorAll("button:not(:disabled):not([hidden])")].filter(b => b.tabIndex !== -1);
+      const i = items.indexOf(document.activeElement);
+      if (e.shiftKey && i <= 0) { e.preventDefault(); items[items.length - 1].focus(); }
+      else if (!e.shiftKey && i === items.length - 1) { e.preventDefault(); items[0].focus(); }
+      return;
+    }
+    const cur = document.activeElement;
+    if (calMode !== "days" || !cur || !cur.dataset || !cur.dataset.day) return;
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const next = addDays(cur.dataset.day, step);
+    if (next < CAL_MIN || next > FC_LAST) return;
+    const nv = ymOf(next);
+    if (nv.y !== calView.y || nv.m !== calView.m) { calView = nv; renderCal(); }
+    const b = $("cal-body").querySelector(`[data-day="${next}"]`);
+    if (b) { $("cal-body").querySelectorAll(".cal-day").forEach(x => { x.tabIndex = -1; }); b.tabIndex = 0; b.focus(); }
+  });
   $("fc-strip").addEventListener("click", e => {
     const b = e.target.closest("[data-date]");
     if (b) setDate(b.dataset.date);
@@ -2522,6 +2713,7 @@ input[type="date"] {
   const kelowna = cellIndex.get(key(49.9, -119.5));
   if (kelowna) { goPlace(49.888, -119.496, { label: "Kelowna", scroll: false }); markCity([...cityButtons].find(b => b.textContent === "Kelowna")); }
   route();
+  updateDateBtn();
   renderForecast();
   loadWeather(TODAY);
 })();
