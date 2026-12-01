@@ -544,6 +544,10 @@ input[type="date"] {
 .try-presets button { border: 0; background: var(--fill); color: var(--ink); font: 500 14px/1.2 var(--font); padding: 9px 14px; border-radius: 99px; cursor: pointer; }
 .try-presets button:hover { background: var(--fill-strong); }
 .try-presets button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.try-presets .try-reset { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; background: none; color: var(--accent); font-weight: 600; box-shadow: inset 0 0 0 1.5px var(--accent-soft); }
+.try-presets .try-reset svg { width: 15px; height: 15px; }
+.try-presets .try-reset:hover:not(:disabled) { background: var(--accent-soft); }
+.try-presets .try-reset:disabled { color: var(--ink-3); box-shadow: inset 0 0 0 1.5px var(--fill-strong); cursor: default; }
 .try-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 28px; }
 .try-s { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 10px; }
 .try-s label { font-weight: 600; font-size: 15px; }
@@ -904,6 +908,9 @@ input[type="date"] {
             <button type="button" data-preset="summer">⛅ Typical summer</button>
             <button type="button" data-preset="calm">☀️ Calm &amp; dry</button>
             <button type="button" data-preset="hot">🔥 Hot &amp; windy</button>
+            <button type="button" class="try-reset" id="try-reset" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v4h4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Reset</button>
           </div>
           <div class="try-grid">
             <div class="try-s"><label for="t-temp">🌡️ Max temperature</label><output id="t-temp-out" for="t-temp"></output>
@@ -2661,10 +2668,11 @@ input[type="date"] {
     const leafNode = r.path[r.path.length - 1].node;
     $("try-pill").innerHTML = pillHtml(r.cls);
     $("try-share").textContent = `${Math.round(leafNode.p * 100)}% of training days like this came before a big fire.`;
-    document.querySelectorAll(".try-presets button").forEach(b => {
+    document.querySelectorAll(".try-presets button[data-preset]").forEach(b => {
       const p = TRY_PRESETS[b.dataset.preset];
       b.setAttribute("aria-pressed", Object.keys(p).every(f => +TRY[f].value === p[f]));
     });
+    $("try-reset").disabled = !tryTouched;
     renderTree();
   }
   function syncTryFromSelected() {
@@ -2684,7 +2692,17 @@ input[type="date"] {
     $("try-src").textContent = "Your own weather. Pick a place on the map to start from its real weather again.";
     runTry();
   }));
-  document.querySelectorAll(".try-presets button").forEach(b => b.addEventListener("click", () => {
+  // Reset: back to the real weather at the place picked on the map
+  $("try-reset").addEventListener("click", () => {
+    tryTouched = false;
+    if (selected && selected.x) syncTryFromSelected();
+    else {
+      TRY.temp.value = 20; TRY.rh.value = 40; TRY.wind.value = 10; TRY.rain.value = 10;
+      $("try-src").textContent = "";
+      runTry();
+    }
+  });
+  document.querySelectorAll(".try-presets button[data-preset]").forEach(b => b.addEventListener("click", () => {
     const p = TRY_PRESETS[b.dataset.preset];
     for (const f in p) TRY[f].value = p[f];
     tryTouched = true;
