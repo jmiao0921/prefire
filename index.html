@@ -531,6 +531,29 @@ input[type="date"] {
 .kpi { font-family: var(--font-display); font-size: 48px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; color: var(--ink-3); }
 .kpi.set { color: var(--ink); }
 .kpi-label { font-weight: 600; font-size: 17px; color: var(--ink) !important; }
+/* "Try it yourself" on the Model page */
+.try-tile { gap: 18px; }
+.try-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 14px 24px; }
+.try-intro { display: grid; gap: 6px; max-width: 46ch; }
+.try-intro h2 { margin: 0; font-size: clamp(24px, 3vw, 30px); letter-spacing: -0.02em; }
+.try-intro p { margin: 0; color: var(--ink-2); }
+.try-result { display: grid; justify-items: end; gap: 6px; text-align: right; min-width: 180px; }
+.try-result .pill { font-size: 22px; padding: 8px 22px; }
+.try-result small { color: var(--ink-2); font-size: 13.5px; max-width: 26ch; line-height: 1.35; }
+.try-presets { display: flex; flex-wrap: wrap; gap: 8px; }
+.try-presets button { border: 0; background: var(--fill); color: var(--ink); font: 500 14px/1.2 var(--font); padding: 9px 14px; border-radius: 99px; cursor: pointer; }
+.try-presets button:hover { background: var(--fill-strong); }
+.try-presets button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.try-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 28px; }
+.try-s { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 10px; }
+.try-s label { font-weight: 600; font-size: 15px; }
+.try-s output { font-weight: 700; font-variant-numeric: tabular-nums; font-size: 16px; }
+.try-s input { grid-column: 1 / 3; }
+.try-src { margin: 0; font-size: 13px; color: var(--ink-2); }
+@media (max-width: 640px) {
+  .try-grid { grid-template-columns: 1fr; }
+  .try-result { justify-items: start; text-align: left; }
+}
 .table-tile { gap: 14px; }
 .table-scroll { overflow-x: auto; margin: 0 -4px; }
 .results { width: 100%; min-width: 620px; border-collapse: collapse; font-size: 15px; }
@@ -865,6 +888,35 @@ input[type="date"] {
       </div>
 
       <div class="block">
+        <div class="tile try-tile" id="try">
+          <div class="try-head">
+            <div class="try-intro">
+              <h2>Try it yourself.</h2>
+              <p>Set the weather and watch the tree decide. The questions it asks light up in blue on the tree below.</p>
+            </div>
+            <div class="try-result" aria-live="polite">
+              <span id="try-pill"></span>
+              <small id="try-share"></small>
+            </div>
+          </div>
+          <div class="try-presets" role="group" aria-label="Example weather">
+            <button type="button" data-preset="rainy">🌧️ Rainy week</button>
+            <button type="button" data-preset="summer">⛅ Typical summer</button>
+            <button type="button" data-preset="calm">☀️ Calm &amp; dry</button>
+            <button type="button" data-preset="hot">🔥 Hot &amp; windy</button>
+          </div>
+          <div class="try-grid">
+            <div class="try-s"><label for="t-temp">🌡️ Max temperature</label><output id="t-temp-out" for="t-temp"></output>
+              <input type="range" id="t-temp" min="-10" max="45" step="0.5" value="20"></div>
+            <div class="try-s"><label for="t-rh">💧 Lowest humidity</label><output id="t-rh-out" for="t-rh"></output>
+              <input type="range" id="t-rh" min="5" max="100" step="1" value="40"></div>
+            <div class="try-s"><label for="t-wind">💨 Max wind</label><output id="t-wind-out" for="t-wind"></output>
+              <input type="range" id="t-wind" min="0" max="60" step="0.5" value="10"></div>
+            <div class="try-s"><label for="t-rain">🌧️ Rain, past 7 days</label><output id="t-rain-out" for="t-rain"></output>
+              <input type="range" id="t-rain" min="0" max="80" step="0.5" value="10"></div>
+          </div>
+          <p class="try-src" id="try-src"></p>
+        </div>
         <div class="tile tree-tile">
           <span class="tag">Trained model · 3,000 BC examples, 2010–2025</span>
           <div class="tree-scroll"><svg id="tree" role="img" aria-label="Decision tree diagram"></svg></div>
@@ -1275,21 +1327,68 @@ input[type="date"] {
   const FC_DAYS = 7;                                   // forecast days after today
   const FC_LAST = addDays(TODAY, FC_DAYS);
   const NODE_LIST = [...NODES.values()];
-  // Ask Open-Meteo for daily weather at every 1° node, 100 locations per request.
+  /* Ask Open-Meteo for daily weather at every 1° node, 100 locations per request.
+     The parts are asked one after another, so if the service says "too many requests" we stop
+     right away instead of using up more of this connection's limit. */
   async function fetchNodes(base, params) {
-    const chunks = [];
-    for (let i = 0; i < NODE_LIST.length; i += 100) chunks.push(NODE_LIST.slice(i, i + 100));
-    const results = await Promise.all(chunks.map(async ch => {
+    const rows = [];
+    for (let i = 0; i < NODE_LIST.length; i += 100) {
+      const ch = NODE_LIST.slice(i, i + 100);
       const q = new URLSearchParams({
         latitude: ch.map(n => n.lat).join(","), longitude: ch.map(n => n.lon).join(","), timezone: "America/Vancouver",
         daily: "temperature_2m_max,relative_humidity_2m_min,wind_speed_10m_max,precipitation_sum", ...params,
       });
       const res = await fetch(base + "?" + q);
-      if (!res.ok) throw new Error("Weather service error " + res.status);
+      if (!res.ok) {
+        const err = new Error("Weather service error " + res.status);
+        err.status = res.status;
+        try { err.reason = (await res.json()).reason || ""; } catch (e) { err.reason = ""; }
+        throw err;
+      }
       const json = await res.json();
-      return Array.isArray(json) ? json : [json];
-    }));
-    return results.flat();
+      rows.push(...(Array.isArray(json) ? json : [json]));
+    }
+    return rows;
+  }
+
+  /* Weather memory: downloaded weeks are kept in this browser so reloading the page or tapping the
+     same date again doesn't ask the weather service again. Forecasts are kept 3 hours (they update);
+     past weather never changes, so it is kept for a year. Only the 12 most recent weeks are kept. */
+  const WX_PREFIX = "prefire-wx:";
+  function wxSave(S, recent) {
+    try {
+      const days = {};
+      for (let dd = 0; dd <= FC_DAYS; dd++) {
+        const date = addDays(S, dd), wx = wxCache.get(date);
+        if (!wx) continue;
+        const o = {};
+        wx.forEach((v, k) => { o[k] = [v.temp, v.rh, v.wind, v.rain].map(n => Math.round(n * 10) / 10); });
+        days[date] = o;
+      }
+      const ttl = recent ? 3 * 3600e3 : 365 * 864e5;
+      const item = JSON.stringify({ saved: Date.now(), expires: Date.now() + ttl, days });
+      const keys = Object.keys(localStorage).filter(k => k.startsWith(WX_PREFIX))
+        .map(k => { let t = 0; try { t = JSON.parse(localStorage.getItem(k)).saved || 0; } catch (e) { /* broken entry */ } return { k, t }; })
+        .sort((a, b) => b.t - a.t);
+      keys.slice(11).forEach(({ k }) => localStorage.removeItem(k));
+      localStorage.setItem(WX_PREFIX + S, item);
+    } catch (e) { /* storage full or blocked: the site still works, it just asks again next time */ }
+  }
+  function wxLoad(S) {
+    try {
+      const raw = localStorage.getItem(WX_PREFIX + S);
+      if (!raw) return false;
+      const item = JSON.parse(raw);
+      if (!item || !item.days || Date.now() > item.expires) { localStorage.removeItem(WX_PREFIX + S); return false; }
+      const dates = Object.keys(item.days);
+      if (dates.length < FC_DAYS + 1) return false;
+      dates.forEach(date => {
+        const wx = new Map();
+        Object.entries(item.days[date]).forEach(([k, a]) => wx.set(k, { temp: a[0], rh: a[1], wind: a[2], rain: a[3] }));
+        wxCache.set(date, wx);
+      });
+      return true;
+    } catch (e) { return false; }
   }
   // The four tree inputs for the day at index i: that day's values, plus rain over the 7 days before it.
   function nodeDay(d, i) {
@@ -1309,6 +1408,12 @@ input[type="date"] {
     if (!rangeJobs.has(S)) {
       // Recent dates (and the forecast) come from the forecast service; older ones from the historical archive.
       const recent = daysBetween(S, TODAY) <= 80;
+      if (wxLoad(S)) {   // already downloaded in this browser: no request needed
+        const job = Promise.resolve();
+        rangeJobs.set(S, job);
+        if (S === stripStart) renderForecast();
+        return job;
+      }
       const base = recent ? "https://api.open-meteo.com/v1/forecast" : "https://archive-api.open-meteo.com/v1/archive";
       const job = fetchNodes(base, { start_date: addDays(S, -7), end_date: addDays(S, FC_DAYS) })
         .then(rows => {
@@ -1320,6 +1425,7 @@ input[type="date"] {
             });
             if (wx.size >= NODES.size * 0.5) wxCache.set(addDays(S, dd), wx);
           }
+          wxSave(S, recent);
           if (S === stripStart) renderForecast();
         })
         .catch(e => { rangeJobs.delete(S); throw e; });
@@ -1385,7 +1491,7 @@ input[type="date"] {
     return out;
   }
   const fmtDate = d => new Date(d + "T12:00:00Z").toLocaleDateString("en-CA", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-  let wxDate = TODAY, wxToken = 0;
+  let wxDate = TODAY, wxToken = 0, wxSimulated = false, wxRetries = 0, wxRetryTimer = 0;
   async function loadWeather(date) {
     const token = ++wxToken;
     wxDate = date;
@@ -1395,6 +1501,9 @@ input[type="date"] {
       const wx = await fetchWeather(date);
       if (token !== wxToken) return;
       cells.forEach(c => { c.base = cellWeather(c, wx) || baseWeather(c.clat, c.clon); });
+      wxSimulated = false;
+      wxRetries = 0;
+      clearTimeout(wxRetryTimer);
       const month = +date.slice(5, 7), ahead = daysBetween(TODAY, date);
       status.textContent = (ahead > 0
           ? `Forecast weather for ${fmtDate(date)} (${ahead} day${ahead > 1 ? "s" : ""} ahead), from Open-Meteo. Forecasts get less certain the further ahead they go.`
@@ -1403,7 +1512,16 @@ input[type="date"] {
     } catch (e) {
       if (token !== wxToken) return;
       cells.forEach(c => { c.base = baseWeather(c.clat, c.clon); });
-      status.textContent = `Couldn't load real weather (${e.message}). Showing a simulated summer day instead.`;
+      wxSimulated = true;
+      // Try again by itself: after 1 minute, then every 5 minutes, while this date is still picked.
+      const wait = wxRetries === 0 ? 60 : 300;
+      wxRetries++;
+      clearTimeout(wxRetryTimer);
+      wxRetryTimer = setTimeout(() => { if (wxDate === date) loadWeather(date); }, wait * 1000);
+      const when = wait === 60 ? "in 1 minute" : "in 5 minutes";
+      status.textContent = e.status === 429
+        ? `The free weather service is busy: too many requests from this internet connection${/hour/i.test(e.reason || "") ? " in the last hour" : ""}. Showing a simulated summer day for now, and trying again ${when}.`
+        : `Couldn't load real weather (${e.message}). Showing a simulated summer day for now, and trying again ${when}.`;
     }
     recompute();
     renderForecast();
@@ -1730,9 +1848,11 @@ input[type="date"] {
       <button class="text-btn" type="button" id="see-tree">View on the tree ›</button>`;
     $("see-tree").onclick = () => { location.hash = "model"; };
     renderTree();
+    syncTryFromSelected();
   }
   function selectCell(c) {
     selected = c;
+    tryTouched = false;   // a newly picked place resets "Try it yourself" to that place's weather
     highlight.setBounds([[c.lat, c.lon], [c.lat + STEP, c.lon + STEP]]);
     if (!map.hasLayer(highlight)) highlight.addTo(map);
     renderCell(c);
@@ -2474,7 +2594,8 @@ input[type="date"] {
   /* ---------------- Tree diagram ---------------- */
   function renderTree() {
     const svg = $("tree");
-    const onSet = new Set(selected ? selected.result.path.map(p => p.node) : []);
+    const path = tryPath || (selected ? selected.result.path : null);
+    const onSet = new Set(path ? path.map(p => p.node) : []);
     const COLW = 116, ROWH = 100, PAD = 24, NW = 150, NH = 48, LW = 104, LH = 48;
     let leafCount = 0, maxDepth = 0;
     (function layout(n, d) {
@@ -2507,11 +2628,69 @@ input[type="date"] {
       });
     })(TREE);
     svg.innerHTML = edges + nodes;
-    $("tree-caption").textContent = selected
-      ? `The blue path shows the area at ${selected.clat.toFixed(2)}° N, ${Math.abs(selected.clon).toFixed(2)}° W, classified as ${CLASSES[selected.result.cls].name}. Pick another area on the map to compare.`
-      : "Pick an area on the map to trace its path through the tree.";
+    const where = selected ? (place && place.label ? place.label : `the area at ${selected.clat.toFixed(2)}° N, ${Math.abs(selected.clon).toFixed(2)}° W`) : "";
+    $("tree-caption").textContent = tryTouched && tryPath
+      ? `The blue path shows the weather you set with the sliders above, classified as ${CLASSES[tryPath[tryPath.length - 1].node.c].name}.`
+      : selected
+        ? `The blue path shows ${where}, classified as ${CLASSES[selected.result.cls].name}. Move the sliders above to try your own weather.`
+        : "Pick an area on the map, or move the sliders above, to trace a path through the tree.";
     $("tree-caption").textContent += " Each end box shows what share of the training days that landed there came before a big fire: under 35% is Low, 35–50% Moderate, 50–70% High, and 70% or more Extreme.";
   }
+
+  /* ---------------- Try it yourself (Model page) ----------------
+     Four sliders feed the same trained tree the map uses. They start with the weather at the place
+     picked on the map, until the visitor moves them. */
+  const TRY = { temp: $("t-temp"), rh: $("t-rh"), wind: $("t-wind"), rain: $("t-rain") };
+  const TRY_PRESETS = {
+    rainy:  { temp: 14, rh: 60, wind: 8,  rain: 30 },
+    summer: { temp: 22, rh: 40, wind: 10, rain: 12 },
+    calm:   { temp: 26, rh: 25, wind: 5,  rain: 2 },
+    hot:    { temp: 31, rh: 18, wind: 15, rain: 0 },
+  };
+  const TRY_UNITS = { temp: " °C", rh: " %", wind: " km/h", rain: " mm" };
+  let tryPath = null, tryTouched = false;
+  function runTry() {
+    const x = {};
+    for (const f in TRY) {
+      x[f] = +TRY[f].value;
+      $(`t-${f}-out`).value = (f === "rh" ? x[f].toFixed(0) : x[f].toFixed(1)) + TRY_UNITS[f];
+      paintRange(TRY[f]);
+    }
+    const r = predict(x);
+    tryPath = r.path;
+    const leafNode = r.path[r.path.length - 1].node;
+    $("try-pill").innerHTML = pillHtml(r.cls);
+    $("try-share").textContent = `${Math.round(leafNode.p * 100)}% of training days like this came before a big fire.`;
+    document.querySelectorAll(".try-presets button").forEach(b => {
+      const p = TRY_PRESETS[b.dataset.preset];
+      b.setAttribute("aria-pressed", Object.keys(p).every(f => +TRY[f].value === p[f]));
+    });
+    renderTree();
+  }
+  function syncTryFromSelected() {
+    if (tryTouched || !selected || !selected.x) return;
+    for (const f in TRY) {
+      const el = TRY[f];
+      el.value = Math.min(+el.max, Math.max(+el.min, selected.x[f]));
+    }
+    const where = place && place.label ? place.label : "the place picked on the map";
+    $("try-src").textContent = wxSimulated
+      ? `Starting weather: a simulated summer day at ${where}, because real weather couldn't load.`
+      : `Starting weather: ${where} on ${fmtDate(wxDate)}.`;
+    runTry();
+  }
+  Object.values(TRY).forEach(el => el.addEventListener("input", () => {
+    tryTouched = true;
+    $("try-src").textContent = "Your own weather. Pick a place on the map to start from its real weather again.";
+    runTry();
+  }));
+  document.querySelectorAll(".try-presets button").forEach(b => b.addEventListener("click", () => {
+    const p = TRY_PRESETS[b.dataset.preset];
+    for (const f in p) TRY[f].value = p[f];
+    tryTouched = true;
+    $("try-src").textContent = `Example: ${b.textContent.replace(/^\S+\s/, "")}. Pick a place on the map to start from its real weather again.`;
+    runTry();
+  }));
 
   /* ---------------- Controls ---------------- */
   document.querySelectorAll('input[name="base"]').forEach(r => r.addEventListener("change", () => {
