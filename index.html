@@ -124,7 +124,43 @@ button { font: inherit; }
 }
 .seg a:hover { text-decoration: none; }
 .seg a[aria-current="page"] { background: var(--seg-on); box-shadow: 0 3px 8px rgba(0,0,0,0.12), 0 0 0 0.5px rgba(0,0,0,0.04); font-weight: 600; }
-.header-meta { justify-self: end; font-size: 12px; color: var(--ink-2); }
+.header-end { justify-self: end; display: flex; align-items: center; gap: 8px; }
+
+/* ---------- Ask Prefire (question bar in the header) ---------- */
+.ask { position: relative; width: clamp(240px, 34vw, 440px); }
+.ask-box { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; border-radius: 10px; background: var(--fill); color: var(--ink-2); transition: background 0.15s, box-shadow 0.15s; }
+.ask-box:focus-within { background: var(--cell); box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 1px var(--accent); }
+.ask-box svg { flex: none; width: 16px; height: 16px; }
+.ask-box input { flex: 1; min-width: 0; border: 0; background: none; outline: none; font: 400 14px/1.2 var(--font); color: var(--ink); }
+.ask-box input::placeholder { color: var(--ink-2); }
+.ask-box input::-webkit-search-cancel-button { cursor: pointer; }
+.ask-cancel, .ask-open { display: none; }
+.ask-panel { position: absolute; top: calc(100% + 10px); left: 50%; transform: translateX(-50%); width: min(540px, calc(100vw - 24px)); max-height: min(72vh, 620px); overflow-y: auto; border-radius: 18px; padding: 14px; display: grid; gap: 12px; color: var(--ink); background: var(--surface); }
+.ask-panel[hidden] { display: none; }
+.ask-label { font-size: 12px; font-weight: 600; color: var(--ink-2); padding: 0 2px; }
+.ask-ans { display: grid; gap: 8px; padding: 14px 16px; border-radius: 14px; background: var(--fill); }
+.ask-ans h3 { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+.ask-ans p { font-size: 14.5px; line-height: 1.5; color: var(--ink); }
+.ask-ans p + p { color: var(--ink-2); font-size: 13.5px; }
+.ask-go { justify-self: start; display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 99px; background: var(--accent); color: #fff; font: 600 13.5px/1 var(--font); padding: 9px 14px; cursor: pointer; }
+.ask-go:hover { filter: brightness(1.08); }
+.ask-list { display: grid; gap: 2px; }
+.ask-list button { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: none; border-radius: 10px; padding: 8px 10px; font: 400 14px/1.3 var(--font); color: var(--ink); text-align: left; cursor: pointer; }
+.ask-list button:hover, .ask-list button:focus-visible { background: var(--fill); }
+.ask-list button svg { flex: none; width: 15px; height: 15px; color: var(--ink-3); }
+.ask-none { font-size: 14px; color: var(--ink-2); padding: 0 2px; }
+.ask-foot { font-size: 11.5px; color: var(--ink-3); padding: 0 2px; }
+.ask-flash { animation: ask-flash 2.2s ease-out; border-radius: 14px; }
+@keyframes ask-flash { 0%, 35% { box-shadow: 0 0 0 4px var(--accent); } 100% { box-shadow: 0 0 0 4px transparent; } }
+@media (max-width: 820px) {
+  .ask { display: none; position: absolute; inset: 0; width: auto; padding: 9px max(12px, env(safe-area-inset-left, 0px)); background: var(--surface); z-index: 2; }
+  .header.asking .ask { display: block; }
+  .ask-box { height: 34px; }
+  .ask-cancel { display: block; flex: none; border: 0; background: none; color: var(--accent); font: 500 15px/1 var(--font); padding: 6px 2px 6px 6px; cursor: pointer; }
+  .ask-open { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--fill); color: var(--ink); cursor: pointer; }
+  .ask-open svg { width: 17px; height: 17px; }
+  .ask-panel { position: fixed; top: calc(var(--header-h) + 6px); left: 8px; right: 8px; transform: none; width: auto; max-height: calc(100vh - var(--header-h) - 20px); }
+}
 
 main { flex: 1; min-height: 0; overflow: auto; }
 .view[hidden] { display: none !important; }
@@ -647,9 +683,7 @@ input[type="date"] {
 /* ---------- Phone ---------- */
 @media (max-width: 820px) {
   .header { grid-template-columns: auto 1fr; }
-  .header .seg { justify-self: end; }
   .seg a { min-width: 0; padding: 5px 12px; }
-  .header-meta { display: none; }
   .map-view { height: auto; }
   #map { position: relative; height: 58vh; }
   .rail {
@@ -676,12 +710,25 @@ input[type="date"] {
 
 <header class="header">
   <a class="brand" href="#map" aria-label="Prefire home">Prefire</a>
-  <nav class="seg" aria-label="Main">
-    <a href="#map" data-view="map">Map</a>
-    <a href="#model" data-view="model">Model</a>
-    <a href="#about" data-view="about">About</a>
-  </nav>
-  <span class="header-meta">BC wildfire risk · Decision Tree</span>
+  <div class="ask" id="ask">
+    <div class="ask-box">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input type="search" id="ask-input" placeholder="Ask Prefire a question" autocomplete="off" spellcheck="true" enterkeyhint="search"
+        aria-label="Ask a question about Prefire" aria-controls="ask-panel" aria-expanded="false">
+      <button type="button" class="ask-cancel" id="ask-cancel">Cancel</button>
+    </div>
+    <div class="ask-panel glass" id="ask-panel" role="region" aria-label="Answer" aria-live="polite" hidden></div>
+  </div>
+  <div class="header-end">
+    <button type="button" class="ask-open" id="ask-open" aria-label="Ask a question">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <nav class="seg" aria-label="Main">
+      <a href="#map" data-view="map">Map</a>
+      <a href="#model" data-view="model">Model</a>
+      <a href="#about" data-view="about">About</a>
+    </nav>
+  </div>
 </header>
 
 <main>
@@ -3157,6 +3204,373 @@ input[type="date"] {
     updateSliderLabels();
     recompute();
   });
+
+  /* ---------------- Ask Prefire: answers questions from this project's own results ----------------
+     No outside AI: every answer below is written from the numbers on this website, so it can't make anything up.
+     q = the question, k = extra words people might use, a = the answer, go = where "Take me there" goes:
+       { v: "model" | "about", h: start of a heading }   or   { v: "map", el: element id, ...extra action } */
+  const QA = [
+    { q: "What is Prefire?", k: "about project purpose website point goal science fair aim",
+      a: "Prefire is a grade 9 science fair project. It's an AI that predicts wildfire risk across British Columbia from the weather, then shows which wildlife habitat, like caribou and grizzly bear ranges, is in danger.",
+      go: { v: "about", h: "" }, label: "Read about the project" },
+    { q: "Who made Prefire?", k: "made creator author built student school jonathan",
+      a: "Jonathan Miao, a grade 9 student at David Thompson Secondary School in Vancouver, BC, made it for the 2026 science fair.",
+      go: { v: "about", h: "" }, label: "See the About page" },
+    { q: "How does the AI predict fire risk?", k: "model work predict decide how algorithm machine learning", p: 1.15,
+      a: "It's a Decision Tree. It asks up to 3 yes-or-no questions about the weather. First: was there more than 9.6 mm of rain in the past 7 days? Then it asks about temperature, and then humidity or wind. Where it ends up gives the risk level.",
+      more: "It learned these questions from 3,000 real days in BC. You can try it yourself on the Model page.",
+      go: { v: "model", h: "Try it yourself" }, label: "Try the tree yourself" },
+    { q: "What is a Decision Tree?", k: "decision tree mean explain flowchart",
+      a: "A Decision Tree is a kind of AI that works like a flowchart of yes-or-no questions. The computer picks the questions that best split days before big fires from normal days. Unlike many AIs, you can see every step it takes.",
+      go: { v: "model", h: "Try it yourself" }, label: "See the tree" },
+    { q: "How accurate is the AI?", k: "accuracy accurate correct right score percent good reliable well test result trust", p: 1.15,
+      a: "About 69%. On days it never saw while learning, it sorted 69.2% correctly into \"before a big fire\" or \"not\". Guessing would get 50%.",
+      more: "In a harder test on future years (2022–2025), it scored 66.1%.",
+      go: { v: "model", h: "How well it works" }, label: "See how well it works" },
+    { q: "How many big fires does it catch?", k: "catch caught recall detect flag miss",
+      a: "68.5%. Of the days before a fire grew to 10 ha or more, the tree flagged about 7 in 10.",
+      go: { v: "model", h: "How well it works" }, label: "See the results" },
+    { q: "What weather does the AI use?", k: "input feature clue measure temperature humidity wind rain variable look",
+      a: "Four things: the day's highest temperature, its lowest humidity, its strongest wind, and the total rain over the past 7 days. Each one helps dry out forests or spread fire.",
+      go: { v: "model", h: "What the model looks at" }, label: "See the 4 clues" },
+    { q: "What is the most important clue?", k: "important clue first question biggest factor matter most",
+      a: "Rain over the past 7 days. It's the tree's first question: a dry week (9.6 mm of rain or less) is the strongest warning sign.",
+      go: { v: "model", h: "How well it works" }, label: "See why" },
+    { q: "What data was the AI trained on?", k: "train data learn example dataset record sample",
+      a: "3,000 real BC days from 2010 to 2025: 1,500 days before fires that grew to 10 ha or more, and 1,500 matched days without one. Fires came from the BC Wildfire Service, and weather from Open-Meteo (ERA5).",
+      go: { v: "about", h: "Data sources" }, label: "See the data sources" },
+    { q: "What counts as a big fire?", k: "big fire size hectare ha 10 define definition",
+      a: "A fire that grew to 10 hectares or more. That's about the size of 14 soccer fields.",
+      go: { v: "model", h: "How well it works" }, label: "See the model" },
+    { q: "What do the colours on the map mean?", k: "colour color legend low moderate high extreme level mean green yellow orange red",
+      a: "They're the risk levels. For every place, the AI finds training days with similar weather and checks how many came before a big fire. Under 35% is Low (green), 35–50% Moderate (yellow), 50–70% High (orange), and 70% or more Extreme (red).",
+      go: { v: "map", el: "risk-share" }, label: "See today's prediction" },
+    { q: "What were the experiments?", k: "experiment list five 5 all test",
+      a: "Five: (1) weather predicts big fires, 69%. (2) More clues helped a little, 71.5%. (3) Simple held up better on future years, 66%. (4) Real habitat loss and a warning test. (5) A Vulnerability Score ranking which animals need help first.",
+      go: { v: "model", h: "Five experiments" }, label: "See all five" },
+    { q: "Did more clues make it more accurate?", k: "experiment 2 two more clue version v2 extra feature drought location elevation",
+      a: "A little. Adding 8 more clues, like 30-day rain, days since rain, location and elevation, raised it from 69% to 71.5%. Drought clues added almost nothing; location added the most.",
+      go: { v: "model", h: "Five experiments" }, label: "See Experiment 2" },
+    { q: "Does it hold up on future years?", k: "experiment 3 three future test 2022 2023 2024 2025 new year unseen overfit",
+      a: "Yes, mostly. Trained only on 2010–2021 and tested on 2022–2025, the simple 4-clue tree scored 66.1% and beat the 12-clue tree (64.5%). The bigger tree had memorized where past fires were, not rules that last.",
+      go: { v: "model", h: "Every model, side by side" }, label: "Compare the models" },
+    { q: "What about a Random Forest?", k: "random forest compare better model complex",
+      a: "A Random Forest (300 trees voting) scored best on future years, 69.5%. But it can't explain its decisions, and the single Decision Tree came within about 3 points while showing every step.",
+      go: { v: "model", h: "Every model, side by side" }, label: "Compare the models" },
+    { q: "Why use a Decision Tree?", k: "why choose decision tree instead simple explain",
+      a: "It's easy to understand: anyone can follow its 3 questions. It also held up better than a bigger tree on future years, so it learned real weather rules instead of memorizing places.",
+      go: { v: "model", h: "Every model, side by side" }, label: "See the comparison" },
+    { q: "How much caribou habitat burned?", k: "caribou habitat burn burned lost loss experiment 4 four range",
+      a: "13.8% of BC's caribou habitat burned from 2010 to 2025. The Calendar herd lost 80% of its range, and Snake-Sahtahneh 61%.",
+      go: { v: "map", el: "habitat-sec", group: "caribou" }, label: "See it on the map" },
+    { q: "How much grizzly habitat burned?", k: "grizzly bear habitat burn burned lost",
+      a: "8.9% of threatened grizzly bear habitat burned from 2010 to 2025. The Francois population lost the most: 26%.",
+      go: { v: "map", el: "habitat-sec", group: "grizzly" }, label: "See it on the map" },
+    { q: "How much protected habitat burned?", k: "protected area habitat species at risk burn burned",
+      a: "22.3% of BC's protected habitat areas burned from 2010 to 2025. Boreal caribou areas were hit hardest: 49%.",
+      go: { v: "map", el: "habitat-sec", group: "protected" }, label: "See it on the map" },
+    { q: "What was the warning test?", k: "warning test warn ahead predict fire happen real did it work",
+      a: "I trained the tree only on 2010–2021, then checked the 2022–2025 fires that burned into habitat. On the day each one started, it rated 60.7% of caribou fires, 65.8% of grizzly fires and 60.6% of protected-area fires High or Extreme. On ordinary days it says that only about 31% of the time.",
+      go: { v: "model", h: "Experiment 4" }, label: "See Experiment 4" },
+    { q: "What is the Vulnerability Score?", k: "vulnerability score vulnerable danger rank ranking experiment 5 five help first", p: 1.1,
+      a: "A score from 0 to 100 for every caribou herd and threatened grizzly population. It averages three parts: how often the AI rates the area risky in summer, how much already burned, and how few animals are left.",
+      go: { v: "model", h: "Experiment 5" }, label: "See Experiment 5" },
+    { q: "Which caribou herd is most in danger?", k: "caribou herd most danger vulnerable worst risk top monashee calendar",
+      a: "Monashee and Calendar are tied at 68 out of 100, then Purcells South at 65. Monashee and Purcells South have only 1–2 caribou left, while Calendar has lost 80% of its range to fire.",
+      go: { v: "map", el: "habitat-sec", group: "caribou", vs: true }, label: "See the full ranking" },
+    { q: "Which grizzly bears are most in danger?", k: "grizzly bear most danger vulnerable worst top francois cascades",
+      a: "Francois (67 out of 100) and North Cascades (64). Francois has the most burned grizzly habitat, and North Cascades has only about 6 bears.",
+      go: { v: "map", el: "habitat-sec", group: "grizzly", vs: true }, label: "See the full ranking" },
+    { q: "Is the Vulnerability Score fair?", k: "fair bias weight robust check",
+      a: "I re-ranked everything 25 different ways, giving each part more or less weight. The top herds stayed in the top 5 almost every time (Monashee 25 out of 25, Calendar 23), so the result doesn't depend on my choice.",
+      go: { v: "model", h: "Experiment 5" }, label: "See the check" },
+    { q: "Do places the AI calls risky really burn more?", k: "match reality correlation real burn more check validate rho",
+      a: "Yes. Across all 72 caribou and grizzly habitats, the ones the AI rated risky more often really did burn more (a rank match of 0.36). A link that strong would happen by chance less than 1 time in 100.",
+      go: { v: "model", h: "Experiment 5" }, label: "See the result" },
+    { q: "Why do fires hurt caribou?", k: "caribou why fire hurt lichen food old forest endangered threatened decline matter care",
+      a: "Caribou eat lichen that grows in old forests. After a fire, lichen takes decades to come back, so a burned range can't feed a herd for a long time.",
+      go: { v: "about", h: "Who lives there" }, label: "Read about the animals" },
+    { q: "Why do fires hurt grizzly bears?", k: "grizzly bear why fire hurt connected range",
+      a: "Grizzlies need large, connected areas. Severe fires break up the ranges they travel through, and small cut-off populations can't afford to lose habitat.",
+      go: { v: "about", h: "Who lives there" }, label: "Read about the animals" },
+    { q: "What happened in 2023?", k: "2023 record worst year season",
+      a: "2023 was BC's most destructive fire season on record. It was the hardest year for the AI to predict and the worst year for caribou habitat: over 300,000 ha of the Calendar herd's range burned that year alone.",
+      go: { v: "model", h: "What it can't do" }, label: "See the limits" },
+    { q: "How much of BC burned in 2025?", k: "2025 burned area total hectare how much",
+      a: "886,400 hectares, from 1,396 wildfires (BC Wildfire Service).",
+      go: { v: "about", h: "" }, label: "See the About page" },
+    { q: "What can't the AI do?", k: "limit limitation weakness problem wrong cannot error",
+      a: "It can't predict where lightning or people will start a fire, only when the land is dry enough to burn badly. Record years like 2023 are hard to predict, and the weather comes from squares 10–30 km wide, so local valleys are smoothed out.",
+      go: { v: "model", h: "What it can't do" }, label: "See all the limits" },
+    { q: "Can it predict lightning?", k: "lightning strike spark cause start human people",
+      a: "No. Weather can show when the land is ready to burn, but not where a spark will land. Still, 87% of the fires that burned habitat in 2022–2025 were lightning-caused, and the AI flagged most of them as High or Extreme.",
+      go: { v: "model", h: "What it can't do" }, label: "See the limits" },
+    { q: "Is this an official fire warning?", k: "official warning safe safety evacuate emergency government alert",
+      a: "No. Prefire is a science project. For real fire danger, evacuation orders and fire bans, always follow the BC Wildfire Service and your local government.",
+      go: null },
+    { q: "Where is the fire risk highest?", k: "highest most worst where risk now today high extreme part area",
+      a: "Look for red (Extreme) and orange (High) on the map. The Prediction section shows how much of BC is at High or Extreme risk for the picked date, and the 7-day strip shows which days are worst.",
+      go: { v: "map", el: "risk-share" }, label: "See the prediction" },
+    { q: "How do I check the fire risk at a place?", k: "check risk place town city address my house home location near me",
+      a: "Type a town or address under \"Find a place\" on the map, tap a city button, tap ➤ for your location, or just click the map. You can also ask here, like \"fire risk in Kamloops\".",
+      go: { v: "map", el: "search", focus: true }, label: "Find a place" },
+    { q: "How do I change the date?", k: "date change day past history calendar pick",
+      a: "On the map, tap the Date button under Layers. You can pick any day from 20 January 2012 up to 7 days from now. Past dates use the real weather from that day.",
+      go: { v: "map", el: "date-btn" }, label: "Show the Date button" },
+    { q: "What is the 7-day forecast?", k: "forecast 7 seven day week next tomorrow strip",
+      a: "Under Weather on the map, a strip shows the risk for the picked day and the 7 days after it. Each bar shows the mix of risk levels across BC; tap a day to see it on the map.",
+      go: { v: "map", el: "fc-strip" }, label: "See the forecast" },
+    { q: "What is the heat dome?", k: "heat dome 2021 june example preset shuswap wet june",
+      a: "The June 2021 heat dome was a record heat wave in BC. Under Weather, the example buttons load real past weeks: Heat dome (29 June 2021), Shuswap fires (17 August 2023) and Wet June (20 June 2022).",
+      go: { v: "map", el: "p-heatdome", click: true }, label: "Show the heat dome" },
+    { q: "What do the What if sliders do?", k: "what if slider change temperature hotter climate scenario test",
+      a: "They change the real weather to test what would happen, like making it 5 °C hotter or doubling the rain. The map and numbers update right away. Tap Reset to go back.",
+      go: { v: "map", el: "s-temp" }, label: "Show the sliders" },
+    { q: "How do I see burned areas on the map?", k: "burned area layer burn scar map show past perimeter where fire",
+      a: "Turn on \"Burned areas\" under Layers. It shows the big fires from 2010 to 2025 as dark burn scars with an orange edge.",
+      go: { v: "map", el: "ov-burned", check: true }, label: "Turn on burned areas" },
+    { q: "Can I see fires burning right now?", k: "active fire now current today satellite hotspot nasa",
+      a: "Yes. Turn on \"Active fires\" under Layers to see NASA satellite fire detections (VIIRS) for the picked date.",
+      go: { v: "map", el: "ov-fires", check: true }, label: "Turn on active fires" },
+    { q: "What animals live near a place?", k: "animal wildlife live species near here sighting",
+      a: "Pick a place on the map, then scroll to \"Wildlife here\". It shows caribou and grizzly populations there, plus animals people have photographed nearby (iNaturalist).",
+      go: { v: "map", el: "wild-card" }, label: "See Wildlife here" },
+    { q: "How many people live near a place?", k: "people population live census town",
+      a: "Pick a place on the map, then scroll to \"People here\". It uses the 2021 Census from Statistics Canada.",
+      go: { v: "map", el: "people-card" }, label: "See People here" },
+    { q: "Have there been big fires near a place before?", k: "past fire history near here before old record",
+      a: "Pick a place, then scroll to \"Past fires near here\". It lists fires that grew to 10 ha or more, with records back to 1950.",
+      go: { v: "map", el: "fires-card" }, label: "See past fires" },
+    { q: "Where does the data come from?", k: "data source where come from government official",
+      a: "Almost all of it is official: fires from the BC Wildfire Service, weather from Open-Meteo, wildlife from the BC Data Catalogue, satellite images from NASA, and population from Statistics Canada.",
+      go: { v: "about", h: "Data sources" }, label: "See all the sources" },
+    { q: "What is ERA5?", k: "era5 reanalysis weather history open meteo",
+      a: "ERA5 is a record of past weather made by Europe's Copernicus climate service. It fills in the weather for every square of the map, hour by hour, back to 1940. Prefire gets it through Open-Meteo.",
+      go: { v: "about", h: "Data sources" }, label: "See the data sources" },
+    { q: "How was the AI tested?", k: "cross validation cross-validation fold 5-fold split hidden", p: 1.15,
+      a: "A fair way to test an AI. The data is split into 5 parts, and each part takes a turn being hidden while the tree learns from the other 4. The score is how well it does on the hidden part.",
+      go: { v: "model", h: "How well it works" }, label: "See the test" },
+    { q: "What is overfitting?", k: "overfit overfitting memorize deeper tree",
+      a: "When an AI memorizes its training examples instead of learning rules that work on new ones. Trees deeper than 3 questions did this, and so did the 12-clue tree when it learned where past fires were.",
+      go: { v: "model", h: "What it can't do" }, label: "See an example" },
+    { q: "Why only 3 questions?", k: "depth three 3 question deep why",
+      a: "Trees from 2 to 8 questions deep were tested. 3 scored best; deeper trees started to overfit.",
+      go: { v: "model", h: "How well it works" }, label: "See the results" },
+    { q: "How is the risk found for each place?", k: "grid square cell map calculate each place area",
+      a: "BC is split into squares 0.4° wide (roughly 30–45 km). Each square gets the real weather for the picked date, the tree gives it a risk level, and the map blends the squares together smoothly.",
+      go: { v: "map", el: "risk-share" }, label: "See the prediction" },
+  ];
+
+  /* Words: lower case, simple word endings removed, and words with the same meaning merged. */
+  const ASK_STOP = new Set("a an the is are was were be been do does did of to in on at for by with from and or it its this that these those i me my you your we our can could would should will how what which who whom when where there here about tell show give please much many some any get got just".split(" "));
+  const ASK_SYN = { accurate: "accuracy", correct: "accuracy", ai: "model", algorithm: "model", machine: "model", tree: "model", reindeer: "caribou", bear: "grizzly", bears: "grizzly", grizzlies: "grizzly",
+    wildfire: "fire", blaze: "fire", burnt: "burn", burning: "burn", burned: "burn", temp: "temperature", hot: "temperature", humid: "humidity", windy: "wind",
+    rainfall: "rain", rainy: "rain", precipitation: "rain", color: "colour", colors: "colour", creator: "made", author: "made", built: "made", maker: "made",
+    sources: "source", animals: "animal", wildlife: "animal", danger: "risk", dangerous: "risk", risky: "risk", threat: "risk", vulnerable: "vulnerability", chance: "risk" };
+  const ASK_SYN_KEYS = Object.keys(ASK_SYN).filter(k => k.length >= 5);
+  const askStem = w => {
+    if (ASK_SYN[w]) return ASK_SYN[w];
+    if (w.length >= 5) { const near = ASK_SYN_KEYS.find(k => lev(w, k) === 1); if (near) return ASK_SYN[near]; }   // "acurate" -> accuracy
+    let s = w.replace(/'s$/, "");
+    if (s.length > 4 && s.endsWith("ies")) s = s.slice(0, -3) + "y";
+    else if (s.length > 5 && s.endsWith("ing")) s = s.slice(0, -3);
+    else if (s.length > 4 && s.endsWith("ed")) s = s.slice(0, -2);
+    else if (s.length > 3 && s.endsWith("s") && !s.endsWith("ss")) s = s.slice(0, -1);
+    return ASK_SYN[s] || s;
+  };
+  const askWords = text => String(text).toLowerCase().replace(/\bhow (big|large|small)\b/g, " size ").replace(/[^a-z0-9'\s-]/g, " ").split(/[\s-]+/)
+    .filter(w => w && !ASK_STOP.has(w)).map(askStem);
+  function lev(a, b) {
+    if (Math.abs(a.length - b.length) > 2) return 9;
+    let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      const cur = [i];
+      for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = cur;
+    }
+    return prev[b.length];
+  }
+  QA.forEach(e => { e.qw = new Set(askWords(e.q)); e.words = new Set([...e.qw, ...askWords(e.k)]); });
+  const askDf = new Map();
+  QA.forEach(e => e.words.forEach(w => askDf.set(w, (askDf.get(w) || 0) + 1)));
+  const askIdf = w => Math.log(1 + QA.length / (askDf.get(w) || 1));
+  // Score every answer: rare words count more, words in the question itself count extra, typos and half-typed words still count.
+  function askMatch(text) {
+    const qw = [...new Set(askWords(text))];
+    if (!qw.length) return [];
+    return QA.map((e, i) => {
+      let s = 0, hits = 0;
+      qw.forEach(w => {
+        let best = 0, bw = "";
+        e.words.forEach(x => {
+          let m = 0;
+          if (x === w) m = 1;
+          else if (w.length >= 4 && x.startsWith(w)) m = 0.8;
+          else if (w.length >= 4 && x.length >= 4 && !/\d/.test(w + x)) { const d = lev(w, x); if (d === 1 || (d === 2 && w.length >= 7)) m = 0.7; }
+          if (m > best) { best = m; bw = x; }
+        });
+        if (best) { hits++; s += best * askIdf(bw) * (e.qw.has(bw) ? 1.3 : 1); }
+      });
+      // p = a small boost for the most common questions; fewer keywords wins a tie (the more general answer)
+      return { i, s: s * (0.6 + 0.4 * hits / qw.length) * (e.p || 1) / (1 + 0.01 * e.words.size) };
+    }).filter(r => r.s > 0).sort((a, b) => b.s - a.s);
+  }
+
+  // "Take me there": open the right page, scroll to the right spot and make it glow for a moment.
+  function askGo(t) {
+    if (!t) return;
+    closeAsk();
+    const done = () => {
+      let el = null;
+      if (t.v === "map") {
+        if (t.group) { const b = document.querySelector(`#habitat-seg button[data-group="${t.group}"]`); if (b) b.click(); }
+        if (t.check && !$(t.el).checked) $(t.el).click();
+        if (t.click) $(t.el).click();
+        const pick = {
+          "risk-share": () => $("risk-share").closest(".list"),
+          "s-temp": () => $("s-temp").closest(".list"),
+          "search": () => $("search").closest(".search"),
+          "date-btn": () => $("date-btn").closest(".row"),
+          "ov-burned": () => $("ov-burned").closest(".row"),
+          "ov-fires": () => $("ov-fires").closest(".row"),
+          "p-heatdome": () => $("p-heatdome").closest(".chips"),
+          "habitat-sec": () => t.vs ? [...document.querySelectorAll("#habitat-card .sub-title")].find(s => s.textContent === "Most vulnerable") || $("habitat-sec") : $("habitat-sec"),
+        };
+        el = pick[t.el] ? pick[t.el]() : $(t.el);
+      } else {
+        const view = $("view-" + t.v);
+        el = t.h ? [...view.querySelectorAll("h2")].find(h => h.textContent.startsWith(t.h)) : view.querySelector(".hero");
+        if (el && t.h) el = el.closest(".block") || el;
+      }
+      if (!el) return;
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+      el.classList.remove("ask-flash"); void el.offsetWidth; el.classList.add("ask-flash");
+      setTimeout(() => el.classList.remove("ask-flash"), 2300);
+      if (t.focus) setTimeout(() => $(t.el).focus({ preventScroll: true }), 500);
+    };
+    if (location.hash.slice(1) !== t.v && !(t.v === "map" && !VIEWS.includes(location.hash.slice(1)))) {
+      location.hash = t.v;
+      setTimeout(done, 80);
+    } else done();
+  }
+
+  // Questions about a place ("fire risk in Kamloops"): find it with the BC geocoder and read the risk off the map.
+  const ASK_PLACE = /(?:risk|danger|safe|fire|fires|burn|wildfire)s?\b.*?\b(?:in|at|near|for|around|of)\s+(.+?)\s*\??$|^(.+?)\s+(?:fire\s+)?(?:risk|danger)\s*\??$/i;
+  let askPlaceCtrl = null, askPlaceTimer = 0;
+  async function askPlace(name) {
+    if (askPlaceCtrl) askPlaceCtrl.abort();
+    askPlaceCtrl = new AbortController();
+    try {
+      const p = new URLSearchParams({ addressString: name, maxResults: "1", autoComplete: "true", brief: "true", echo: "false", minScore: "60" });
+      const res = await fetch("https://geocoder.api.gov.bc.ca/addresses.json?" + p, { signal: askPlaceCtrl.signal });
+      const f = ((await res.json()).features || [])[0];
+      if (!f || !f.properties.fullAddress) return null;
+      const [lon, lat] = f.geometry.coordinates;
+      const c = cellIndex.get(key(lat, lon)) || nearestCell(lat, lon);
+      return { name: f.properties.fullAddress.replace(/, BC$/, ""), lat, lon, cls: c && c.result ? c.result.cls : null };
+    } catch (e) { return null; }
+  }
+
+  const askInput = $("ask-input"), askPanel = $("ask-panel"), askHeader = document.querySelector(".header");
+  const ASK_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
+  // Suggested questions when the box is empty
+  const ASK_START = ["How accurate", "How does the AI", "Which caribou", "What was the warning", "How do I check", "What were the experiments"]
+    // (each is the start of a question in QA)
+    .map(s => QA.findIndex(e => e.q.startsWith(s))).filter(i => i >= 0);
+  const askList = idx => `<div class="ask-list">${idx.map(i => `<button type="button" data-qa="${i}">${ASK_ICON}<span>${esc(QA[i].q)}</span></button>`).join("")}</div>`;
+  const askAnswer = (title, html, more, btn) => `<div class="ask-ans"><h3>${esc(title)}</h3><p>${html}</p>${more ? `<p>${esc(more)}</p>` : ""}${btn || ""}</div>`;
+  let askGoTarget = null;
+
+  function showAskPanel(html) {
+    askPanel.innerHTML = html;
+    askPanel.hidden = false;
+    askInput.setAttribute("aria-expanded", "true");
+  }
+  function closeAsk() {
+    askPanel.hidden = true;
+    askInput.setAttribute("aria-expanded", "false");
+    askHeader.classList.remove("asking");
+  }
+  function showQA(i, related) {
+    const e = QA[i];
+    askGoTarget = e.go;
+    showAskPanel(askAnswer(e.q, esc(e.a), e.more, e.go ? `<button type="button" class="ask-go" data-go>${esc(e.label || "Take me there")} →</button>` : "") +
+      (related && related.length ? `<div class="ask-label">Related questions</div>${askList(related)}` : "") +
+      `<p class="ask-foot">Answers come from this project's own results.</p>`);
+  }
+  function renderAsk() {
+    const text = askInput.value.trim();
+    clearTimeout(askPlaceTimer);
+    if (askPlaceCtrl) askPlaceCtrl.abort();
+    if (!text) { showAskPanel(`<div class="ask-label">Try asking</div>${askList(ASK_START)}`); return; }
+    const pm = text.match(ASK_PLACE);
+    let placeName = pm ? (pm[1] || pm[2] || "").replace(/^(the|my)\s+/i, "").trim() : "";
+    // "burned in 2023" or "risk in caribou habitat" are topics, not places: skip names made only of words the answers already use.
+    const pw = askWords(placeName);
+    if (!pw.length || pw.every(w => askDf.has(w) || /^\d+$/.test(w))) placeName = "";
+    const hits = askMatch(text);
+    const top = hits[0];
+    const sure = top && top.s >= 2;
+    const related = hits.slice(sure ? 1 : 0, sure ? 4 : 3).filter(h => h.s >= (top ? top.s * 0.45 : 0)).map(h => h.i);
+    if (placeName.length >= 3 && !/^(bc|british columbia|the province)$/i.test(placeName)) {
+      showAskPanel(askAnswer(`Fire risk in ${placeName}`, `Looking up ${esc(placeName)}…`));
+      askPlaceTimer = setTimeout(async () => {
+        const r = await askPlace(placeName);
+        if (askInput.value.trim() !== text) return;
+        if (!r) {
+          showAskPanel(askAnswer(`Fire risk in ${placeName}`, `I couldn't find "${esc(placeName)}" in BC. Try a town name or a full street address.`) + (related.length ? `<div class="ask-label">Other questions</div>${askList(related)}` : ""));
+          return;
+        }
+        askGoTarget = { place: r };
+        const level = r.cls == null ? "" : `<b><span style="display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;background:${CLASSES[r.cls].color}"></span>${CLASSES[r.cls].name}</b>`;
+        const when = $("date-btn").textContent.trim();
+        showAskPanel(askAnswer(r.name,
+          level ? `For ${when === "Today" ? "today" : esc(when)}, the AI rates ${esc(r.name)} at ${level} risk.` : `${esc(r.name)} is outside the area the map covers.`,
+          "Open it on the map to see why the AI decided that, the wildlife there and past fires nearby.",
+          `<button type="button" class="ask-go" data-go>Show it on the map →</button>`));
+      }, 350);
+      return;
+    }
+    if (sure) { showQA(top.i, related); return; }
+    askGoTarget = { search: text };
+    showAskPanel(`<p class="ask-none">I don't have an answer for that yet.${related.length ? " Did you mean one of these?" : ""}</p>` +
+      (related.length ? askList(related) : askList(ASK_START.slice(0, 4))) +
+      `<div class="ask-label">Or, if it's a place</div><div class="ask-list"><button type="button" data-go>${ASK_ICON}<span>Find "${esc(text)}" on the map</span></button></div>`);
+  }
+  askInput.addEventListener("input", renderAsk);
+  askInput.addEventListener("focus", renderAsk);
+  askInput.addEventListener("keydown", e => {
+    if (e.key === "Escape") { closeAsk(); askInput.blur(); }
+    // Enter moves to the first button (the answer is already showing), so a second Enter follows it.
+    else if (e.key === "Enter") { e.preventDefault(); const b = askPanel.querySelector("[data-go], [data-qa]"); if (b) b.focus(); }
+    else if (e.key === "ArrowDown" && !askPanel.hidden) { e.preventDefault(); const b = askPanel.querySelector("button"); if (b) b.focus(); }
+  });
+  askPanel.addEventListener("keydown", e => {
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    const all = [...askPanel.querySelectorAll("button")], k = all.indexOf(document.activeElement);
+    if (k < 0) return;
+    e.preventDefault();
+    if (e.key === "ArrowUp" && k === 0) askInput.focus(); else (all[k + (e.key === "ArrowDown" ? 1 : -1)] || all[k]).focus();
+  });
+  askPanel.addEventListener("mousedown", e => { if (e.target.closest("button")) e.preventDefault(); });
+  askPanel.addEventListener("click", e => {
+    const qa = e.target.closest("[data-qa]");
+    if (qa) { const i = +qa.dataset.qa; askInput.value = QA[i].q; showQA(i, askMatch(QA[i].q).slice(1, 4).filter(h => h.s >= 1.5).map(h => h.i)); askInput.focus(); return; }
+    if (!e.target.closest("[data-go]")) return;
+    const t = askGoTarget;
+    if (t && t.place) {
+      closeAsk();
+      if (location.hash.slice(1) !== "map" && location.hash) location.hash = "map";
+      setTimeout(() => { markCity(null); goPlace(t.place.lat, t.place.lon, { label: t.place.name, fit: true }); }, 80);
+    } else if (t && t.search) {
+      closeAsk();
+      if (location.hash.slice(1) !== "map" && location.hash) location.hash = "map";
+      setTimeout(() => { searchBox.value = t.search; searchBox.focus(); searchBox.dispatchEvent(new Event("input")); searchBox.closest(".sec").scrollIntoView({ behavior: "smooth", block: "start" }); }, 80);
+    } else askGo(t);
+  });
+  document.addEventListener("pointerdown", e => { if (!askPanel.hidden && !e.target.closest("#ask, #ask-open")) closeAsk(); });
+  $("ask-open").addEventListener("click", () => { askHeader.classList.add("asking"); askInput.focus(); });
+  $("ask-cancel").addEventListener("click", () => { askInput.value = ""; closeAsk(); });
 
   /* ---------------- Views (hash routing) ---------------- */
   const VIEWS = ["map", "model", "about"];
