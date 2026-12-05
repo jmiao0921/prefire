@@ -1682,9 +1682,11 @@ input[type="date"] {
   }
   const fmtDate = d => new Date(d + "T12:00:00Z").toLocaleDateString("en-CA", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   let wxDate = TODAY, wxToken = 0, wxSimulated = false, wxRetries = 0, wxRetryTimer = 0;
+  let wxLoading = true;   // true until the real weather for the picked date has arrived (or failed)
   async function loadWeather(date) {
     const token = ++wxToken;
     wxDate = date;
+    wxLoading = true;
     const status = $("wx-status");
     status.textContent = `Loading real weather for ${fmtDate(date)}…`;
     // If the weather has to be downloaded, say so clearly on the map (after a moment, so instant loads don't flash).
@@ -1698,6 +1700,7 @@ input[type="date"] {
     const doneLoading = () => {
       clearTimeout(loadingTimer);
       if (token !== wxToken) return;
+      wxLoading = false;
       $("map-loading").hidden = true;
       $("fc-strip").classList.remove("loading");
     };
@@ -3523,11 +3526,17 @@ input[type="date"] {
         }
         askGoTarget = { place: r };
         const level = r.cls == null ? "" : `<b><span style="display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;background:${CLASSES[r.cls].color}"></span>${CLASSES[r.cls].name}</b>`;
-        const when = $("date-btn").textContent.trim();
-        showAskPanel(askAnswer(r.name,
-          level ? `For ${when === "Today" ? "today" : esc(when)}, the AI rates ${esc(r.name)} at ${level} risk.` : `${esc(r.name)} is outside the area the map covers.`,
-          "Open it on the map to see why the AI decided that, the wildlife there and past fires nearby.",
-          `<button type="button" class="ask-go" data-go>Show it on the map →</button>`));
+        const when = $("date-btn").textContent.trim(), day = when === "Today" ? "today" : esc(when);
+        const month = +wxDate.slice(5, 7), winter = month < 4 || month > 10;
+        // Only give a risk level from real weather: while it loads (or if it failed) the map shows a simulated summer day.
+        const msg = !level ? `${esc(r.name)} is outside the area the map covers.`
+          : wxLoading ? `The real weather for ${day} is still loading, so I can't give ${esc(r.name)}'s risk yet. Ask again in a moment.`
+          : wxSimulated ? `The real weather couldn't load right now, so the map is showing a simulated summer day. On that made-up day, ${esc(r.name)} would be at ${level} risk.`
+          : `For ${day}, the AI rates ${esc(r.name)} at ${level} risk.`;
+        const note = !level ? "" : wxLoading ? "The map updates by itself when the weather arrives."
+          : !wxSimulated && winter ? "Note: the tree learned from fire season (April to October), so winter results are less reliable."
+          : "Open it on the map to see why the AI decided that, the wildlife there and past fires nearby.";
+        showAskPanel(askAnswer(r.name, msg, note, `<button type="button" class="ask-go" data-go>Show it on the map →</button>`));
       }, 350);
       return;
     }
