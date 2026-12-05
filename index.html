@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Prefire</title>
-<meta name="description" content="Prefire: Predicting British Columbia wildfire risk to protect wildlife habitats. An AI-powered web tool using Decision Tree classification.">
+<title>PyroClass</title>
+<meta name="description" content="PyroClass: Predicting wildfire risk in British Columbia wildlife habitat with a Decision Tree. A grade 9 science fair project.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
@@ -130,7 +130,7 @@ button { font: inherit; }
 .seg a[aria-current="page"] { background: var(--seg-on); box-shadow: 0 3px 8px rgba(0,0,0,0.12), 0 0 0 0.5px rgba(0,0,0,0.04); font-weight: 600; }
 .header-end { justify-self: end; display: flex; align-items: center; gap: 8px; }
 
-/* ---------- Ask Prefire (question bar in the header) ---------- */
+/* ---------- Ask PyroClass (question bar in the header) ---------- */
 .ask { position: relative; width: clamp(240px, 34vw, 440px); }
 .ask-box { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; border-radius: 10px; background: var(--fill); color: var(--ink-2); transition: background 0.15s, box-shadow 0.15s; }
 .ask-box:focus-within { background: var(--cell); box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 1px var(--accent); }
@@ -735,12 +735,12 @@ input[type="date"] {
 <body>
 
 <header class="header">
-  <a class="brand" href="#map" aria-label="Prefire home">Prefire</a>
+  <a class="brand" href="#map" aria-label="PyroClass home">PyroClass</a>
   <div class="ask" id="ask">
     <div class="ask-box">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      <input type="search" id="ask-input" placeholder="Ask Prefire a question" autocomplete="off" spellcheck="true" enterkeyhint="search"
-        aria-label="Ask a question about Prefire" aria-controls="ask-panel" aria-expanded="false">
+      <input type="search" id="ask-input" placeholder="Ask PyroClass a question" autocomplete="off" spellcheck="true" enterkeyhint="search"
+        aria-label="Ask a question about PyroClass" aria-controls="ask-panel" aria-expanded="false">
       <button type="button" class="ask-cancel" id="ask-cancel">Cancel</button>
     </div>
     <div class="ask-panel glass" id="ask-panel" role="region" aria-label="Answer" aria-live="polite" hidden></div>
@@ -974,7 +974,7 @@ input[type="date"] {
       <section class="sec" id="fires-sec">
         <h2 class="sec-title">Past fires near here</h2>
         <div class="list pad" id="fires-card" aria-live="polite"></div>
-        <p class="sec-foot">Fires that grew to 10 ha or more, the same size Prefire calls a big fire. Records from 1950 to 2025; older records may be less complete. Source: BC Wildfire Service, Fire Incident Locations – Historical.</p>
+        <p class="sec-foot">Fires that grew to 10 ha or more, the same size PyroClass calls a big fire. Records from 1950 to 2025; older records may be less complete. Source: BC Wildfire Service, Fire Incident Locations – Historical.</p>
       </section>
     </aside>
   </section>
@@ -1285,7 +1285,7 @@ input[type="date"] {
     <div class="wrap">
       <div class="hero">
         <p class="eyebrow">Science fair project</p>
-        <h1><span class="fire-text">Prefire.</span></h1>
+        <h1><span class="fire-text">PyroClass.</span></h1>
         <p class="sub">Predicting British Columbia wildfire risk to protect wildlife habitats.</p>
         <div class="byline">
           <span class="avatar" aria-hidden="true">JM</span>
@@ -1363,7 +1363,7 @@ input[type="date"] {
         </nav>
       </div>
 
-      <p class="credit">Prefire by Jonathan Miao, David Thompson Secondary School, Vancouver, BC, 2026.<br>Weather: Open-Meteo. Map tiles: Esri, OpenStreetMap contributors, OpenTopoMap, NASA GIBS. Built with Leaflet.</p>
+      <p class="credit">PyroClass by Jonathan Miao, David Thompson Secondary School, Vancouver, BC, 2026.<br>Weather: Open-Meteo. Map tiles: Esri, OpenStreetMap contributors, OpenTopoMap, NASA GIBS. Built with Leaflet.</p>
     </div>
   </section>
 </main>
@@ -2956,7 +2956,7 @@ input[type="date"] {
         <div class="metric"><span>Started by people</span><b>${pct(people)}</b></div>
         <div class="metric"><span>Started by lightning</span><b>${pct(light)}</b></div>
       </div>
-      <p class="sp-meta">${nf(recent)} of these happened from 2010 to 2025, the years Prefire learned from. The most recent was in ${latest}.</p>
+      <p class="sp-meta">${nf(recent)} of these happened from 2010 to 2025, the years PyroClass learned from. The most recent was in ${latest}.</p>
       <div class="sub-title">Big fires per decade</div>
       <div class="dec-chart" role="img" aria-label="Big fires per decade: ${decades.map(x => `${x.d}s ${x.n}`).join(", ")}">
         ${decades.map(x => `<div><span class="dv">${x.n}</span><span class="db" style="height:${Math.round(x.n / maxN * 100)}%"></span><span class="dl">${String(x.d).slice(2)}s</span></div>`).join("")}
@@ -3285,15 +3285,15 @@ input[type="date"] {
     recompute();
   });
 
-  /* ---------------- Ask Prefire: answers questions from this project's own results ----------------
+  /* ---------------- Ask PyroClass: answers questions from this project's own results ----------------
      No outside AI: every answer below is written from the numbers on this website, so it can't make anything up.
      q = the question, k = extra words people might use, a = the answer, go = where "Take me there" goes:
        { v: "model" | "about", h: start of a heading }   or   { v: "map", el: element id, ...extra action } */
   const QA = [
-    { q: "What is Prefire?", k: "about project purpose website point goal science fair aim",
-      a: "Prefire is a grade 9 science fair project. It's an AI that predicts wildfire risk across British Columbia from the weather, then shows which wildlife habitat, like caribou and grizzly bear ranges, is in danger.",
+    { q: "What is PyroClass?", k: "about project purpose website point goal science fair aim pyroclass prefire", p: 1.1,
+      a: "PyroClass is a grade 9 science fair project. It's an AI that predicts wildfire risk across British Columbia from the weather, then shows which wildlife habitat, like caribou and grizzly bear ranges, is in danger.",
       go: { v: "about", h: "" }, label: "Read about the project" },
-    { q: "Who made Prefire?", k: "made creator author built student school jonathan",
+    { q: "Who made PyroClass?", k: "made creator author built student school jonathan",
       a: "Jonathan Miao, a grade 9 student at David Thompson Secondary School in Vancouver, BC, made it for the 2026 science fair.",
       go: { v: "about", h: "" }, label: "See the About page" },
     { q: "How does the AI predict fire risk?", k: "model work predict decide how algorithm machine learning", p: 1.15,
@@ -3395,7 +3395,7 @@ input[type="date"] {
       a: "No. Weather can show when the land is ready to burn, but not where a spark will land. Still, 87% of the fires that burned habitat in 2022–2025 were lightning-caused, and the AI flagged most of them as High or Extreme.",
       go: { v: "model", h: "What it can't do" }, label: "See the limits" },
     { q: "Is this an official fire warning?", k: "official warning safe safety evacuate emergency government alert",
-      a: "No. Prefire is a science project. For real fire danger, evacuation orders and fire bans, always follow the BC Wildfire Service and your local government.",
+      a: "No. PyroClass is a science project. For real fire danger, evacuation orders and fire bans, always follow the BC Wildfire Service and your local government.",
       go: null },
     { q: "Where is the fire risk highest?", k: "highest most worst where risk now today high extreme part area",
       a: "Look for red (Extreme) and orange (High) on the map. The Prediction section shows how much of BC is at High or Extreme risk for the picked date, and the 7-day strip shows which days are worst.",
@@ -3434,7 +3434,7 @@ input[type="date"] {
       a: "Almost all of it is official: fires from the BC Wildfire Service, weather from Open-Meteo, wildlife from the BC Data Catalogue, satellite images from NASA, and population from Statistics Canada.",
       go: { v: "about", h: "Data sources" }, label: "See all the sources" },
     { q: "What is ERA5?", k: "era5 reanalysis weather history open meteo",
-      a: "ERA5 is a record of past weather made by Europe's Copernicus climate service. It fills in the weather for every square of the map, hour by hour, back to 1940. Prefire gets it through Open-Meteo.",
+      a: "ERA5 is a record of past weather made by Europe's Copernicus climate service. It fills in the weather for every square of the map, hour by hour, back to 1940. PyroClass gets it through Open-Meteo.",
       go: { v: "about", h: "Data sources" }, label: "See the data sources" },
     { q: "How was the AI tested?", k: "cross validation cross-validation fold 5-fold split hidden", p: 1.15,
       a: "A fair way to test an AI. The data is split into 5 parts, and each part takes a turn being hidden while the tree learns from the other 4. The score is how well it does on the hidden part.",
