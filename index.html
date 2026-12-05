@@ -35,6 +35,8 @@
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
   --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", system-ui, sans-serif;
   --header-h: 52px;
+  --cari-line: #BF5AF2;   /* Experiment 6 chart: caribou and grizzly, checked for colour-blind contrast */
+  --griz-line: #1A86BA;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -57,6 +59,8 @@
     --red-ink: #FF6961;
     --red-soft: rgba(255, 69, 58, 0.2);
     --shadow: 0 12px 40px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4);
+    --cari-line: #B052E3;
+    --griz-line: #30AAE2;
     color-scheme: dark;
   }
 }
@@ -636,6 +640,28 @@ input[type="date"] {
 .results tr.mine th, .results tr.mine td { background: var(--accent-soft); }
 .results tr.base th, .results tr.base td { color: var(--ink-2); font-weight: 400; border-bottom: 0; }
 .table-note { color: var(--ink-2); font-size: 14px; line-height: 1.5; margin: 0; }
+/* Experiment 6 line chart */
+.cc-tile { gap: 14px; }
+.cc-head { display: grid; gap: 4px; }
+.cc-head h3 { font-size: 19px; }
+.cc-head p { font-size: 14px; margin: 0; }
+.cc-key { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--ink); }
+.cc-key span { display: inline-flex; align-items: center; gap: 7px; }
+.cc-key svg { width: 26px; height: 12px; overflow: visible; }
+.cc-wrap { position: relative; }
+#cc-svg { display: block; width: 100%; height: auto; touch-action: pan-y; outline: none; }
+#cc-svg:focus-visible { box-shadow: 0 0 0 3px var(--accent-soft); border-radius: 12px; }
+#cc-svg .grid { stroke: var(--hair); stroke-width: 1; }
+#cc-svg .axis-t { fill: var(--ink-2); font: 500 12px var(--font); }
+#cc-svg .lbl { fill: var(--ink); font: 600 13px var(--font); }
+#cc-svg .lbl-v { fill: var(--ink-2); font: 500 12px var(--font); }
+#cc-svg .ln { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+#cc-svg .pt { stroke: var(--surface); stroke-width: 2; }
+#cc-svg .cross { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 3 3; }
+#cc-svg .pt.on { transform: scale(1.35); transform-box: fill-box; transform-origin: center; }
+.cc-tip { position: absolute; top: 0; left: 0; pointer-events: none; background: var(--surface); color: var(--ink); border-radius: 12px; box-shadow: var(--shadow); padding: 8px 12px; font-size: 13px; line-height: 1.45; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cc-tip b { display: block; font-size: 12.5px; color: var(--ink-2); font-weight: 600; }
+.cc-tip i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; vertical-align: -0.5px; }
 .tag { justify-self: start; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 99px; background: var(--fill); color: var(--ink-2); }
 
 .tree-tile { padding: 20px; gap: 14px; }
@@ -1068,8 +1094,8 @@ input[type="date"] {
 
       <div class="block">
         <div class="block-head">
-          <h2>Five experiments.</h2>
-          <p>After the first model worked, I tested whether more clues, or a more complex AI, would predict better. Then I tested it on what matters most: real wildlife habitat, and used it to rank which animals need help first.</p>
+          <h2>Six experiments.</h2>
+          <p>After the first model worked, I tested whether more clues, or a more complex AI, would predict better. Then I tested it on what matters most: real wildlife habitat. I used it to rank which animals need help first, and to ask what happens if summers get hotter.</p>
         </div>
         <div class="tiles">
           <article class="tile">
@@ -1101,6 +1127,12 @@ input[type="date"] {
             <h3>Who needs help first.</h3>
             <span class="kpi set">72</span>
             <p>A Vulnerability Score ranked all 72 caribou herds and threatened grizzly populations. Calendar, Monashee and Purcells South caribou, and Francois and North Cascades grizzlies, came out on top however the parts were weighted.</p>
+          </article>
+          <article class="tile">
+            <span class="tag">Experiment 6</span>
+            <h3>A hotter future.</h3>
+            <span class="kpi set">+45%</span>
+            <p>I made every real summer day 3°C hotter and ran the tree again. Extreme days rose by about 45% (14% to 20% of days). Cold northern herds rose the most, but the five most vulnerable herds stayed the same.</p>
           </article>
         </div>
       </div>
@@ -1163,6 +1195,50 @@ input[type="date"] {
 
       <div class="block">
         <div class="block-head">
+          <h2>Experiment 6: A hotter future.</h2>
+          <p>Question: what happens to wildlife fire risk if BC summers get hotter? I took the same 460 real summer days at each habitat from Experiment 5, made every day 1, 2, 3 or 4°C hotter, and ran this website's Decision Tree again. Warm air can hold about 7% more water for each degree, so the same air also gets drier. Rain and wind were left as they were.</p>
+        </div>
+        <div class="tile cc-tile">
+          <div class="cc-head">
+            <h3>Summer days the AI rated High or Extreme</h3>
+            <p>Real June–August weather from 2021–2025, made hotter. Point at or tap the chart to see the numbers.</p>
+          </div>
+          <div class="cc-key" aria-hidden="true">
+            <span><svg viewBox="0 0 26 12"><line x1="0" y1="6" x2="26" y2="6" stroke="var(--cari-line)" stroke-width="2"/><circle cx="13" cy="6" r="4.5" fill="var(--cari-line)" stroke="var(--surface)" stroke-width="2"/></svg>Caribou herds (53)</span>
+            <span><svg viewBox="0 0 26 12"><line x1="0" y1="6" x2="26" y2="6" stroke="var(--griz-line)" stroke-width="2"/><rect x="8.5" y="1.5" width="9" height="9" rx="1.5" fill="var(--griz-line)" stroke="var(--surface)" stroke-width="2"/></svg>Threatened grizzly bears (17)</span>
+          </div>
+          <div class="cc-wrap">
+            <svg id="cc-svg" viewBox="0 0 640 300" tabindex="0" role="img" aria-label="Line chart. As summers warm from today to 4 degrees hotter, the share of summer days rated High or Extreme rises from 18% to 27% in caribou habitat and from 33% to 41% in grizzly habitat. The table below has the numbers."></svg>
+            <div class="cc-tip" id="cc-tip" hidden></div>
+          </div>
+        </div>
+        <div class="tile table-tile">
+          <p class="swipe-hint">Swipe the table sideways to see all the results →</p>
+          <div class="table-scroll">
+            <table class="results">
+              <thead>
+                <tr><th scope="col">Share of summer days rated High or Extreme</th><th scope="col">Today</th><th scope="col">+1°C</th><th scope="col">+2°C</th><th scope="col">+3°C</th><th scope="col">+4°C</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">🦌 Caribou herds <small>53 herds with caribou left</small></th><td>17.9%</td><td>20.1%</td><td>22.7%</td><td>25.0%</td><td>27.3%</td></tr>
+                <tr><th scope="row">🐻 Threatened grizzlies <small>17 populations</small></th><td>33.0%</td><td>35.3%</td><td>37.9%</td><td>39.7%</td><td>41.4%</td></tr>
+                <tr class="mine"><th scope="row">All 70 habitats</th><td>21.6%</td><td>23.8%</td><td>26.4%</td><td><b>28.6%</b></td><td>30.7%</td></tr>
+                <tr><th scope="row">Extreme days only <small>all 70 habitats</small></th><td>14.0%</td><td>16.2%</td><td>18.2%</td><td><b>20.3%</b></td><td>22.1%</td></tr>
+                <tr class="base"><th scope="row">Heat only, air not drier <small>all 70 habitats</small></th><td>21.6%</td><td>22.8%</td><td>24.2%</td><td>25.7%</td><td>27.2%</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="table-note">Risk rose steadily, about 2 to 3 points for every degree, with no sudden jump. At +3°C, an average habitat gets about 6 more risky days every summer (7 points of 92 summer days). Drier air made the rise about 70% bigger than heat alone. Extreme days are the same in both versions because the tree's Extreme rule only looks at rain, heat and wind, not humidity.</p>
+        </div>
+        <div class="tiles">
+          <article class="tile"><span class="kpi set">×3.7</span><p class="kpi-label">Biggest jump: the far north</p><p>Atlin caribou went from 4% to 14% risky days at +3°C. Little Rancheria (6% to 18%) and Liard Plateau (9% to 20%) roughly tripled and doubled. These cool northern ranges rarely pass the tree's 22°C heat line today, so even a few more risky days is a big change for them.</p></article>
+          <article class="tile"><span class="kpi set">18 → 12</span><p class="kpi-label">Biggest climber</p><p>Charlotte Alplands caribou rose the most in real terms (18% to 30%) and moved from 18th to 12th most vulnerable herd. For grizzlies, Stein-Nahatlatch rose the most (26% to 37%).</p></article>
+          <article class="tile"><span class="kpi set">Same top 5</span><p class="kpi-label">The list holds</p><p>Re-scoring Experiment 5 with +3°C weather kept the same top 5 caribou herds (Calendar first) and the same top 5 grizzly populations (Francois and North Cascades first). The herds in trouble today stay in trouble, and more join them.</p></article>
+        </div>
+      </div>
+
+      <div class="block">
+        <div class="block-head">
           <h2>Every model, side by side.</h2>
           <p>The random test hides a random fifth of the examples. The future test is harder: models learn only from 2010–2021 and are graded on 2022–2025, years they have never seen.</p>
         </div>
@@ -1197,6 +1273,7 @@ input[type="date"] {
           <article class="tile"><h3>Learning places, not rules</h3><p>Adding location made the tree remember where past fires happened. That looked better on mixed years but worse on future years, a kind of overfitting.</p></article>
           <article class="tile"><h3>Fire outlines</h3><p>Burned habitat is measured from each fire's outer edge, which can include small patches inside that did not burn, so the habitat loss figures may be slightly high.</p></article>
           <article class="tile"><h3>Old animal counts</h3><p>Herd counts in the Vulnerability Score are from 1996 to 2020, and four herds have no count. Monashee's single caribou was counted in 2016 and may be gone now. Fire weather was read at one point inside each range, so very large ranges are simplified.</p></article>
+          <article class="tile"><h3>Hotter than it learned</h3><p>The tree learned from today's weather. In a much hotter climate, fires may behave in ways no past rule shows, and rain and wind will change too. Experiment 6 is a what-if test of how sensitive habitats are to heat, not a forecast.</p></article>
           <article class="tile"><h3>Coarse weather</h3><p>Weather comes from a model grid with squares about 10 to 30 km wide, not from a station at each fire. Local wind and valley effects are smoothed out.</p></article>
         </div>
       </div>
@@ -3248,12 +3325,12 @@ input[type="date"] {
     { q: "What do the colours on the map mean?", k: "colour color legend low moderate high extreme level mean green yellow orange red",
       a: "They're the risk levels. For every place, the AI finds training days with similar weather and checks how many came before a big fire. Under 35% is Low (green), 35–50% Moderate (yellow), 50–70% High (orange), and 70% or more Extreme (red).",
       go: { v: "map", el: "risk-share" }, label: "See today's prediction" },
-    { q: "What were the experiments?", k: "experiment list five 5 all test",
-      a: "Five: (1) weather predicts big fires, 69%. (2) More clues helped a little, 71.5%. (3) Simple held up better on future years, 66%. (4) Real habitat loss and a warning test. (5) A Vulnerability Score ranking which animals need help first.",
-      go: { v: "model", h: "Five experiments" }, label: "See all five" },
+    { q: "What were the experiments?", k: "experiment list all test six",
+      a: "Six: (1) weather predicts big fires, 69%. (2) More clues helped a little, 71.5%. (3) Simple held up better on future years, 66%. (4) Real habitat loss and a warning test. (5) A Vulnerability Score ranking which animals need help first. (6) A hotter future: what happens to habitat fire risk if summers warm by 1 to 4°C.",
+      go: { v: "model", h: "Six experiments" }, label: "See all six" },
     { q: "Did more clues make it more accurate?", k: "experiment 2 two more clue version v2 extra feature drought location elevation",
       a: "A little. Adding 8 more clues, like 30-day rain, days since rain, location and elevation, raised it from 69% to 71.5%. Drought clues added almost nothing; location added the most.",
-      go: { v: "model", h: "Five experiments" }, label: "See Experiment 2" },
+      go: { v: "model", h: "Six experiments" }, label: "See Experiment 2" },
     { q: "Does it hold up on future years?", k: "experiment 3 three future test 2022 2023 2024 2025 new year unseen overfit",
       a: "Yes, mostly. Trained only on 2010–2021 and tested on 2022–2025, the simple 4-clue tree scored 66.1% and beat the 12-clue tree (64.5%). The bigger tree had memorized where past fires were, not rules that last.",
       go: { v: "model", h: "Every model, side by side" }, label: "Compare the models" },
@@ -3290,6 +3367,15 @@ input[type="date"] {
     { q: "Do places the AI calls risky really burn more?", k: "match reality correlation real burn more check validate rho",
       a: "Yes. Across all 72 caribou and grizzly habitats, the ones the AI rated risky more often really did burn more (a rank match of 0.36). A link that strong would happen by chance less than 1 time in 100.",
       go: { v: "model", h: "Experiment 5" }, label: "See the result" },
+    { q: "What happens if summers get hotter?", k: "climate change hotter warm warmer warming heat future summer degree temperature rise experiment 6 scenario global", p: 1.1,
+      a: "In Experiment 6, I made 5 summers of real weather 1 to 4°C hotter and ran the AI again. Risk rose steadily: at +3°C, risky days went from 22% to 29% of summer days across 70 habitats, and Extreme days rose about 45%.",
+      go: { v: "model", h: "Experiment 6" }, label: "See Experiment 6" },
+    { q: "Which herds are most affected by warming?", k: "climate warming hotter affected most rise north northern atlin charlotte alplands jump climb change",
+      a: "Cool northern herds change the most compared with today: Atlin caribou went from 4% to 14% risky summer days at +3°C. Charlotte Alplands rose the most in real terms (18% to 30%) and climbed from 18th to 12th most vulnerable. The top 5 herds stayed the same.",
+      go: { v: "model", h: "Experiment 6" }, label: "See the results" },
+    { q: "Is the climate test a forecast of the future?", k: "forecast predict future will climate test sure certain real what if",
+      a: "No, it's a what-if. The tree learned from today's weather, and rain and wind were left the same. It shows how sensitive each habitat is to heat, not exactly what will happen.",
+      go: { v: "model", h: "What it can't do" }, label: "See the limits" },
     { q: "Why do fires hurt caribou?", k: "caribou why fire hurt lichen food old forest endangered threatened decline matter care",
       a: "Caribou eat lichen that grows in old forests. After a fire, lichen takes decades to come back, so a burned range can't feed a herd for a long time.",
       go: { v: "about", h: "Who lives there" }, label: "Read about the animals" },
@@ -3580,6 +3666,86 @@ input[type="date"] {
   document.addEventListener("pointerdown", e => { if (!askPanel.hidden && !e.target.closest("#ask, #ask-open")) closeAsk(); });
   $("ask-open").addEventListener("click", () => { askHeader.classList.add("asking"); askInput.focus(); });
   $("ask-cancel").addEventListener("click", () => { askInput.value = ""; closeAsk(); });
+
+  /* ---------------- Experiment 6 chart ----------------
+     % of real summer days (June-Aug 2021-2025, 460 per place) the tree rated High or Extreme, with every day warmed
+     by 0 to 4 degC and humidity lowered 7% per degree (same water in the air). 53 caribou herds + 17 grizzly populations. */
+  const CLIMATE = {
+    steps: [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4],
+    caribou: [17.9, 19.0, 20.1, 21.7, 22.7, 23.7, 25.0, 26.0, 27.3],
+    grizzly: [33.0, 34.1, 35.3, 36.9, 37.9, 38.7, 39.7, 40.5, 41.4],
+  };
+  (function drawClimate() {
+    const svg = document.getElementById("cc-svg"), tip = document.getElementById("cc-tip");
+    if (!svg) return;
+    const NS = "http://www.w3.org/2000/svg", YMAX = 50, T = 14, L = 40, N = CLIMATE.steps.length;
+    // Drawn at the real width (1 unit = 1 pixel) so the text stays the same size on phones; redrawn when the width changes.
+    let W = 0, R = 0, B = 0, cross = null, pts = [], cur = -1;
+    const x = s => L + (R - L) * s / 4, y = v => B - (B - T) * v / YMAX;
+    const el = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); svg.appendChild(e); return e; };
+    function draw(width) {
+      W = Math.round(width);
+      const small = W < 520;
+      R = W - (small ? 84 : 160); B = small ? 214 : 262;
+      svg.setAttribute("viewBox", `0 0 ${W} ${B + 34}`);
+      svg.textContent = ""; pts = []; cur = -1; tip.hidden = true;
+      for (let v = 0; v <= YMAX; v += 10) {
+        el("line", { class: "grid", x1: L, x2: R, y1: y(v), y2: y(v) });
+        el("text", { class: "axis-t", x: L - 8, y: y(v) + 4, "text-anchor": "end" }).textContent = v + "%";
+      }
+      for (let s = 0; s <= 4; s++) el("text", { class: "axis-t", x: x(s), y: B + 24, "text-anchor": "middle" }).textContent = s ? `+${s}°C` : "Today";
+      cross = el("line", { class: "cross", y1: T, y2: B, visibility: "hidden" });
+      const SERIES = [["caribou", "--cari-line", small ? "Caribou" : "Caribou herds", true], ["grizzly", "--griz-line", small ? "Grizzlies" : "Grizzly bears", false]];
+      for (const [k, c, name, round] of SERIES) {
+        const v = CLIMATE[k], col = `var(${c})`;
+        el("polyline", { class: "ln", style: `stroke:${col}`, points: v.map((d, i) => `${x(CLIMATE.steps[i])},${y(d)}`).join(" ") });
+        v.forEach((d, i) => {
+          const cx = x(CLIMATE.steps[i]), cy = y(d);
+          const p = round ? el("circle", { class: "pt", cx, cy, r: 4.5 })
+                          : el("rect", { class: "pt", x: cx - 4.5, y: cy - 4.5, width: 9, height: 9, rx: 1.5 });
+          p.style.fill = col;
+          (pts[i] = pts[i] || []).push(p);
+        });
+        const end = y(v[N - 1]);
+        el("text", { class: "lbl", x: R + 12, y: end - 3 }).textContent = name;
+        el("text", { class: "lbl-v", x: R + 12, y: end + 13 }).textContent = `${Math.round(v[0])}% → ${Math.round(v[N - 1])}%` + (small ? "" : " of days");
+      }
+    }
+    function show(i) {
+      if (cur >= 0) pts[cur].forEach(p => p.classList.remove("on"));
+      cur = i;
+      if (i < 0) { cross.setAttribute("visibility", "hidden"); tip.hidden = true; return; }
+      pts[i].forEach(p => p.classList.add("on"));
+      const s = CLIMATE.steps[i], px = x(s);
+      cross.setAttribute("x1", px); cross.setAttribute("x2", px); cross.setAttribute("visibility", "visible");
+      tip.innerHTML = `<b>${s ? `${s}°C hotter` : "Today's climate"}</b>`
+        + `<i style="background:var(--cari-line);border-radius:50%"></i>Caribou ${CLIMATE.caribou[i].toFixed(1)}%<br>`
+        + `<i style="background:var(--griz-line);border-radius:2px"></i>Grizzlies ${CLIMATE.grizzly[i].toFixed(1)}%`;
+      tip.hidden = false;
+      const k = svg.getBoundingClientRect().width / W, w = tip.offsetWidth;
+      const right = px * k + 12;                            // beside the crosshair, flipped left near the edge
+      tip.style.left = Math.max(0, right + w <= W * k ? right : px * k - 12 - w) + "px";
+      tip.style.top = (y(15) * k) + "px";                   // the empty space under both lines
+    }
+    const pick = e => {
+      const box = svg.getBoundingClientRect(), vx = (e.clientX - box.left) * W / box.width;
+      return Math.max(0, Math.min(N - 1, Math.round((vx - L) / (R - L) * (N - 1))));
+    };
+    draw(640);
+    // The Model page is hidden at first, so draw again once it has a real width.
+    new ResizeObserver(([e]) => { const w = e.contentRect.width; if (w > 0 && Math.round(w) !== W) draw(w); }).observe(svg.parentNode);
+    svg.addEventListener("pointermove", e => show(pick(e)));
+    svg.addEventListener("pointerdown", e => show(pick(e)));
+    svg.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") show(-1); });
+    document.addEventListener("pointerdown", e => { if (cur >= 0 && !svg.contains(e.target)) show(-1); });
+    svg.addEventListener("keydown", e => {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        show(Math.max(0, Math.min(N - 1, cur < 0 ? 0 : cur + (e.key === "ArrowRight" ? 1 : -1))));
+      } else if (e.key === "Escape") show(-1);
+    });
+    svg.addEventListener("blur", () => show(-1));
+  })();
 
   /* ---------------- Views (hash routing) ---------------- */
   const VIEWS = ["map", "model", "about"];
