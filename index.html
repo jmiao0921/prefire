@@ -785,7 +785,7 @@ input[type="date"] {
           </button>
         </div>
         <ol class="help-steps">
-          <li><b>Pick a place.</b> Click the map, tap a city, type an address, or tap ➤ for your location.</li>
+          <li><b>Pick a place.</b> Click the map, tap a city, type an address, or tap the location arrow.</li>
           <li><b>Choose how far to look.</b> "Spot" shows one place. 5 to 50 km shows everything in a circle.</li>
           <li><b>Read the results below:</b> fire risk and how the AI decided, the animals that live there, and how many people.</li>
         </ol>
@@ -1001,22 +1001,22 @@ input[type="date"] {
             </div>
           </div>
           <div class="try-presets" role="group" aria-label="Example weather">
-            <button type="button" data-preset="rainy">🌧️ Rainy week</button>
-            <button type="button" data-preset="summer">⛅ Typical summer</button>
-            <button type="button" data-preset="calm">☀️ Calm &amp; dry</button>
-            <button type="button" data-preset="hot">🔥 Hot &amp; windy</button>
+            <button type="button" data-preset="rainy">Rainy week</button>
+            <button type="button" data-preset="summer">Typical summer</button>
+            <button type="button" data-preset="calm">Calm &amp; dry</button>
+            <button type="button" data-preset="hot">Hot &amp; windy</button>
             <button type="button" class="try-reset" id="try-reset" disabled>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v4h4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
               Reset</button>
           </div>
           <div class="try-grid">
-            <div class="try-s"><label for="t-temp">🌡️ Max temperature</label><output id="t-temp-out" for="t-temp"></output>
+            <div class="try-s"><label for="t-temp">Max temperature</label><output id="t-temp-out" for="t-temp"></output>
               <input type="range" id="t-temp" min="-10" max="45" step="0.5" value="20"></div>
-            <div class="try-s"><label for="t-rh">💧 Lowest humidity</label><output id="t-rh-out" for="t-rh"></output>
+            <div class="try-s"><label for="t-rh">Lowest humidity</label><output id="t-rh-out" for="t-rh"></output>
               <input type="range" id="t-rh" min="5" max="100" step="1" value="40"></div>
-            <div class="try-s"><label for="t-wind">💨 Max wind</label><output id="t-wind-out" for="t-wind"></output>
+            <div class="try-s"><label for="t-wind">Max wind</label><output id="t-wind-out" for="t-wind"></output>
               <input type="range" id="t-wind" min="0" max="60" step="0.5" value="10"></div>
-            <div class="try-s"><label for="t-rain">🌧️ Rain, past 7 days</label><output id="t-rain-out" for="t-rain"></output>
+            <div class="try-s"><label for="t-rain">Rain, past 7 days</label><output id="t-rain-out" for="t-rain"></output>
               <input type="range" id="t-rain" min="0" max="80" step="0.5" value="10"></div>
           </div>
           <p class="try-src" id="try-src"></p>
@@ -1150,9 +1150,9 @@ input[type="date"] {
                 <tr><th scope="col">Habitat</th><th scope="col">Burned<br><small>2010–2025</small></th><th scope="col">Hardest hit</th><th scope="col">Fires that burned it<br><small>2022–2025</small></th><th scope="col">Rated High or Extreme<br><small>on the day they started</small></th></tr>
               </thead>
               <tbody>
-                <tr><th scope="row">🦌 Caribou herds <small>55 herds</small></th><td><b>13.8%</b></td><td>Calendar herd: 80% of its range</td><td>473</td><td><b>60.7%</b></td></tr>
-                <tr><th scope="row">🐻 Threatened grizzlies <small>17 populations</small></th><td><b>8.9%</b></td><td>Francois: 26%</td><td>222</td><td><b>65.8%</b></td></tr>
-                <tr><th scope="row">🛡️ Protected habitat <small>59 species</small></th><td><b>22.3%</b></td><td>Boreal caribou areas: 49%</td><td>170</td><td><b>60.6%</b></td></tr>
+                <tr><th scope="row">Caribou herds <small>55 herds</small></th><td><b>13.8%</b></td><td>Calendar herd: 80% of its range</td><td>473</td><td><b>60.7%</b></td></tr>
+                <tr><th scope="row">Threatened grizzlies <small>17 populations</small></th><td><b>8.9%</b></td><td>Francois: 26%</td><td>222</td><td><b>65.8%</b></td></tr>
+                <tr><th scope="row">Protected habitat <small>59 species</small></th><td><b>22.3%</b></td><td>Boreal caribou areas: 49%</td><td>170</td><td><b>60.6%</b></td></tr>
                 <tr class="base"><th scope="row">Ordinary fire-season days</th><td>–</td><td>–</td><td>–</td><td>about 31%</td></tr>
               </tbody>
             </table>
@@ -1167,9 +1167,9 @@ input[type="date"] {
           <p>Question: which animals are in the most danger from fire? For every caribou herd and threatened grizzly population I measured three things and scaled each from 0 (lowest in the group) to 100 (highest), then averaged them.</p>
         </div>
         <div class="tiles">
-          <article class="tile"><span class="kpi set">🔥</span><p class="kpi-label">Fire weather</p><p>I ran this website's Decision Tree on every summer day (June to August, 2021–2025) using real weather inside each range: 460 days per place. The score is the share of days it said High or Extreme.</p></article>
-          <article class="tile"><span class="kpi set">🟫</span><p class="kpi-label">Already burned</p><p>The share of the habitat that burned from 2010 to 2025, from Experiment 4. Burned old forest takes decades to grow back.</p></article>
-          <article class="tile"><span class="kpi set">🦌</span><p class="kpi-label">Few animals</p><p>How small the population is, on a log scale, so going from 300 to 30 animals counts the same as 30 to 3. Caribou: latest herd count. Grizzlies: BC's 2018 estimate.</p></article>
+          <article class="tile"><span class="kpi set">1</span><p class="kpi-label">Fire weather</p><p>I ran this website's Decision Tree on every summer day (June to August, 2021–2025) using real weather inside each range: 460 days per place. The score is the share of days it said High or Extreme.</p></article>
+          <article class="tile"><span class="kpi set">2</span><p class="kpi-label">Already burned</p><p>The share of the habitat that burned from 2010 to 2025, from Experiment 4. Burned old forest takes decades to grow back.</p></article>
+          <article class="tile"><span class="kpi set">3</span><p class="kpi-label">Few animals</p><p>How small the population is, on a log scale, so going from 300 to 30 animals counts the same as 30 to 3. Caribou: latest herd count. Grizzlies: BC's 2018 estimate.</p></article>
         </div>
         <div class="tile table-tile">
           <p class="swipe-hint">Swipe the table sideways to see all the results →</p>
@@ -1179,12 +1179,12 @@ input[type="date"] {
                 <tr><th scope="col">Most vulnerable</th><th scope="col">Score<br><small>0–100</small></th><th scope="col">Rated risky<br><small>summer days</small></th><th scope="col">Burned<br><small>2010–2025</small></th><th scope="col">Animals left</th><th scope="col">Stayed in top 5<br><small>of 25 weightings</small></th></tr>
               </thead>
               <tbody>
-                <tr><th scope="row">🦌 Monashee caribou</th><td><b>68</b></td><td>41%</td><td>4%</td><td>1</td><td>25</td></tr>
-                <tr><th scope="row">🦌 Calendar caribou</th><td><b>68</b></td><td>32%</td><td>80%</td><td>290</td><td>23</td></tr>
-                <tr><th scope="row">🦌 Purcells South caribou</th><td><b>65</b></td><td>40%</td><td>5%</td><td>2</td><td>21</td></tr>
-                <tr><th scope="row">🦌 Snake-Sahtahneh caribou</th><td><b>57</b></td><td>30%</td><td>61%</td><td>360</td><td>16</td></tr>
-                <tr><th scope="row">🐻 Francois grizzlies</th><td><b>67</b></td><td>39%</td><td>26%</td><td>58</td><td>25</td></tr>
-                <tr><th scope="row">🐻 North Cascades grizzlies</th><td><b>64</b></td><td>29%</td><td>19%</td><td>6</td><td>25</td></tr>
+                <tr><th scope="row">Monashee caribou</th><td><b>68</b></td><td>41%</td><td>4%</td><td>1</td><td>25</td></tr>
+                <tr><th scope="row">Calendar caribou</th><td><b>68</b></td><td>32%</td><td>80%</td><td>290</td><td>23</td></tr>
+                <tr><th scope="row">Purcells South caribou</th><td><b>65</b></td><td>40%</td><td>5%</td><td>2</td><td>21</td></tr>
+                <tr><th scope="row">Snake-Sahtahneh caribou</th><td><b>57</b></td><td>30%</td><td>61%</td><td>360</td><td>16</td></tr>
+                <tr><th scope="row">Francois grizzlies</th><td><b>67</b></td><td>39%</td><td>26%</td><td>58</td><td>25</td></tr>
+                <tr><th scope="row">North Cascades grizzlies</th><td><b>64</b></td><td>29%</td><td>19%</td><td>6</td><td>25</td></tr>
                 <tr class="base"><th scope="row">Least vulnerable: Atlin caribou</th><td>3</td><td>4%</td><td>0.5%</td><td>1,527</td><td>0</td></tr>
               </tbody>
             </table>
@@ -1220,8 +1220,8 @@ input[type="date"] {
                 <tr><th scope="col">Share of summer days rated High or Extreme</th><th scope="col">Today</th><th scope="col">+1°C</th><th scope="col">+2°C</th><th scope="col">+3°C</th><th scope="col">+4°C</th></tr>
               </thead>
               <tbody>
-                <tr><th scope="row">🦌 Caribou herds <small>53 herds with caribou left</small></th><td>17.9%</td><td>20.1%</td><td>22.7%</td><td>25.0%</td><td>27.3%</td></tr>
-                <tr><th scope="row">🐻 Threatened grizzlies <small>17 populations</small></th><td>33.0%</td><td>35.3%</td><td>37.9%</td><td>39.7%</td><td>41.4%</td></tr>
+                <tr><th scope="row">Caribou herds <small>53 herds with caribou left</small></th><td>17.9%</td><td>20.1%</td><td>22.7%</td><td>25.0%</td><td>27.3%</td></tr>
+                <tr><th scope="row">Threatened grizzlies <small>17 populations</small></th><td>33.0%</td><td>35.3%</td><td>37.9%</td><td>39.7%</td><td>41.4%</td></tr>
                 <tr class="mine"><th scope="row">All 70 habitats</th><td>21.6%</td><td>23.8%</td><td>26.4%</td><td><b>28.6%</b></td><td>30.7%</td></tr>
                 <tr><th scope="row">Extreme days only <small>all 70 habitats</small></th><td>14.0%</td><td>16.2%</td><td>18.2%</td><td><b>20.3%</b></td><td>22.1%</td></tr>
                 <tr class="base"><th scope="row">Heat only, air not drier <small>all 70 habitats</small></th><td>21.6%</td><td>22.8%</td><td>24.2%</td><td>25.7%</td><td>27.2%</td></tr>
@@ -3401,7 +3401,7 @@ input[type="date"] {
       a: "Look for red (Extreme) and orange (High) on the map. The Prediction section shows how much of BC is at High or Extreme risk for the picked date, and the 7-day strip shows which days are worst.",
       go: { v: "map", el: "risk-share" }, label: "See the prediction" },
     { q: "How do I check the fire risk at a place?", k: "check risk place town city address my house home location near me",
-      a: "Type a town or address under \"Find a place\" on the map, tap a city button, tap ➤ for your location, or just click the map. You can also ask here, like \"fire risk in Kamloops\".",
+      a: "Type a town or address under \"Find a place\" on the map, tap a city button, tap the location arrow, or just click the map. You can also ask here, like \"fire risk in Kamloops\".",
       go: { v: "map", el: "search", focus: true }, label: "Find a place" },
     { q: "How do I change the date?", k: "date change day past history calendar pick",
       a: "On the map, tap the Date button under Layers. You can pick any day from 20 January 2012 up to 7 days from now. Past dates use the real weather from that day.",
