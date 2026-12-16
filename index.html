@@ -500,6 +500,8 @@ input[type="date"] {
 .area-btn svg { width: 14px; height: 14px; flex: none; }
 .area-btn[aria-pressed="true"] { background: var(--accent); color: #fff; }
 .area-btn[aria-busy="true"] { opacity: 0.6; cursor: progress; }
+.report-btn { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 12px; background: var(--accent); color: #fff; font-weight: 600; font-size: 14px; }
+.report-btn:hover { text-decoration: none; filter: brightness(1.08); }
 .empty { color: var(--ink-2); }
 
 /* Wildlife + people */
@@ -691,6 +693,7 @@ input[type="date"] {
 .mega { font-family: var(--font-display); font-size: clamp(56px, 11vw, 128px); font-weight: 700; letter-spacing: -0.045em; line-height: 1; }
 .stat-tile p { font-size: clamp(17px, 2vw, 21px); max-width: 40ch; }
 .stat-tile p.stat-src { font-size: 13px; color: var(--ink-2); max-width: 52ch; }
+.safe-note { font-size: 15px; color: var(--ink-2); max-width: 70ch; }
 
 .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); counter-reset: s; }
 .steps li { counter-increment: s; background: var(--surface); border-radius: 22px; padding: 22px; display: grid; gap: 6px; align-content: start; }
@@ -1317,6 +1320,19 @@ input[type="date"] {
 
       <div class="block">
         <div class="block-head">
+          <h2>See an animal? Report it.</h2>
+          <p>Your sightings help scientists track where animals live. Here is where each kind of report goes.</p>
+        </div>
+        <div class="tiles">
+          <article class="tile"><h3>iNaturalist</h3><p>For any animal you see. Take a photo and upload it in the free app or website. Your phone adds the place and time, and other people confirm what the animal is. Confirmed sightings show up on this map under "Wildlife here". iNaturalist often hides the exact spot of at-risk animals like caribou to protect them.</p><p><a href="https://www.inaturalist.org/observations/upload" target="_blank" rel="noopener">Report a sighting ›</a></p></article>
+          <article class="tile"><h3>Conservation Officer Service</h3><p>For a bear in town, getting into garbage, acting aggressive or hurt. Call the Report All Poachers and Polluters (RAPP) line, open 24 hours. Not for normal sightings.</p><p><a href="tel:+18779527277">1-877-952-7277</a> · <a href="https://www2.gov.bc.ca/gov/content/environment/natural-resource-stewardship/natural-resource-law-enforcement/conservation-officer-service/cos-rapp" target="_blank" rel="noopener">More info ›</a></p></article>
+          <article class="tile"><h3>WildSafeBC</h3><p>Tips for staying safe around bears and other wildlife, and for keeping them away from homes and campsites.</p><p><a href="https://wildsafebc.com/" target="_blank" rel="noopener">Safety tips ›</a></p></article>
+        </div>
+        <p class="safe-note">Stay safe: keep far away, never feed wildlife, and take photos from a distance or from inside a car.</p>
+      </div>
+
+      <div class="block">
+        <div class="block-head">
           <h2>The method.</h2>
           <p>From raw records to a map anyone can read.</p>
         </div>
@@ -1352,7 +1368,9 @@ input[type="date"] {
           <a href="https://catalogue.data.gov.bc.ca/dataset/grizzly-bear-population-units" target="_blank" rel="noopener"><span>Grizzly Bear Population Units<small>Bear population areas and conservation concern</small></span><span class="chev">›</span></a>
           <a href="https://catalogue.data.gov.bc.ca/dataset/grizzly-bear-population-estimates" target="_blank" rel="noopener"><span>Grizzly Bear Population Estimates<small>2018 counts for all 55 BC grizzly populations</small></span><span class="chev">›</span></a>
           <a href="https://catalogue.data.gov.bc.ca/dataset/wildlife-habitat-areas-approved" target="_blank" rel="noopener"><span>Wildlife Habitat Areas – Approved<small>Habitat protected for species at risk</small></span><span class="chev">›</span></a>
-          <a href="https://www.inaturalist.org" target="_blank" rel="noopener"><span>iNaturalist<small>Research-grade sightings of mammals and birds</small></span><span class="chev">›</span></a>
+          <a href="https://www.inaturalist.org" target="_blank" rel="noopener"><span>iNaturalist<small>Research-grade sightings of mammals and birds, including bears and caribou</small></span><span class="chev">›</span></a>
+          <a href="https://www2.gov.bc.ca/gov/content/environment/natural-resource-stewardship/natural-resource-law-enforcement/conservation-officer-service/cos-rapp" target="_blank" rel="noopener"><span>BC Conservation Officer Service (RAPP)<small>Where to report dangerous or hurt wildlife</small></span><span class="chev">›</span></a>
+          <a href="https://wildsafebc.com/" target="_blank" rel="noopener"><span>WildSafeBC<small>Bear and wildlife safety tips</small></span><span class="chev">›</span></a>
         </nav>
         <p class="sub-title">People</p>
         <nav class="links" aria-label="Population data sources">
@@ -2544,6 +2562,27 @@ input[type="date"] {
         id: x.taxon.id,
       })));
   }
+  /* Bears and caribou are often too rare to make the "most-seen" top 6, so they get their own row.
+     One iNaturalist request each: confirmed (research grade) sightings nearby, newest first.
+     Each species includes its subspecies (for example grizzly = Ursus arctos horribilis). */
+  const WATCH = [
+    { id: 41641, name: "Grizzly bear", sci: "Ursus arctos", color: "#8E5B3A", icon: "paw" },
+    { id: 41638, name: "Black bear", sci: "Ursus americanus", color: "#3A3A3C", icon: "paw" },
+    { id: 42199, name: "Caribou", sci: "Rangifer tarandus", color: "#A2845E", icon: "antler" },
+  ];
+  function inatWatch(lat, lon, signal, radius = 20) {
+    return Promise.all(WATCH.map(w => {
+      const p = new URLSearchParams({ taxon_id: String(w.id), lat: lat.toFixed(4), lng: lon.toFixed(4), radius: String(radius), quality_grade: "research", per_page: "1", order_by: "observed_on", order: "desc", locale: "en" });
+      return fetch("https://api.inaturalist.org/v1/observations?" + p, { signal })
+        .then(r => r.json())
+        .then(j => ({ ...w, count: j.total_results || 0, last: j.results && j.results[0] ? j.results[0].observed_on : null }));
+    }));
+  }
+  // "2025-08-31" -> "Aug 2025"
+  function monthYear(s) {
+    const m = /^(\d{4})-(\d{2})/.exec(s || "");
+    return m ? ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2] - 1] + " " + m[1] : "";
+  }
 
   /* ---------------- "Show on map" areas ----------------
      Each number in the panel covers a different area. These buttons draw that exact area.
@@ -2643,7 +2682,7 @@ input[type="date"] {
     const CSD = "WHSE_HUMAN_CULTURAL_ECONOMIC.CEN_PROF_CSD_POPULATION_SV";
     const CSD_PROPS = "CENSUS_SUBDIVISION_NAME,POP_AGE_14_AND_UNDER,POP_AGE_15_64,POP_AGE_65_AND_OVER,POP_MEDIAN_AGE,FEATURE_AREA_SQM";
     try {
-      const [caribou, grizzly, grizzlyGone, wha, mammals, birds, csd, cd, csdInside] = await Promise.all([
+      const [caribou, grizzly, grizzlyGone, wha, mammals, birds, csd, cd, csdInside, watch] = await Promise.all([
         safe(wfs("WHSE_WILDLIFE_INVENTORY.GCPB_CARIBOU_POPULATION_SP", inside("GEOMETRY"), "HERD_NAME,ECOTYPE,RISK_STATUS,ESTIMATED_CARIBOU_POPULATION,YEAR_OF_LAST_SURVEY", signal)).then(l => uniq(l, "HERD_NAME")),
         safe(wfs("WHSE_WILDLIFE_INVENTORY.GCPB_GRIZZLY_BEAR_POP_UNITS_SP", `VERSION_NAME='2020' AND ${inside("GEOMETRY")}`, "DISPLAY_NAME,CONSERVATION_CONCERN_DESC", signal)).then(l => uniq(l, "DISPLAY_NAME")),
         safe(wfs("WHSE_WILDLIFE_INVENTORY.GCPB_GRIZZLY_BEAR_POP_UNITS_SP", `STATUS='Extirpated' AND ${inside("GEOMETRY")}`, "STATUS", signal, 1)),
@@ -2653,6 +2692,7 @@ input[type="date"] {
         safe(wfs(CSD, inside("GEOMETRY"), CSD_PROPS, signal, R ? 200 : 20)),
         R ? null : safe(wfs("WHSE_HUMAN_CULTURAL_ECONOMIC.CEN_PROF_CD_POPULATION_SV", inside("GEOMETRY"), "CENSUS_DIVISION_NAME,POP_AGE_14_AND_UNDER,POP_AGE_15_64,POP_AGE_65_AND_OVER", signal)),
         R ? safe(wfs(CSD, `WITHIN(GEOMETRY,${circleWkt(lat, lon, R)})`, "CENSUS_SUBDIVISION_NAME", signal, 200)) : null,
+        safe(inatWatch(lat, lon, signal, R || 20)),
       ]);
       // Newer official caribou counts live in BC's wildlife survey records; use them when newer than the herd map.
       if (caribou && caribou.length) {
@@ -2672,13 +2712,14 @@ input[type="date"] {
       }
 
       // Remote areas often have few sightings, so widen the search once if needed.
-      let inatData = { Mammalia: mammals, Aves: birds }, inatRadius = R || 20;
+      let inatData = { Mammalia: mammals, Aves: birds }, inatRadius = R || 20, watchData = watch;
       if (!R && ((mammals && mammals.length < 3) || (birds && birds.length < 3))) {
-        const [m2, b2] = await Promise.all([safe(inat(lat, lon, "Mammalia", signal, 75)), safe(inat(lat, lon, "Aves", signal, 75))]);
+        const [m2, b2, w2] = await Promise.all([safe(inat(lat, lon, "Mammalia", signal, 75)), safe(inat(lat, lon, "Aves", signal, 75)), safe(inatWatch(lat, lon, signal, 75))]);
         inatData = { Mammalia: m2 || mammals, Aves: b2 || birds };
         inatRadius = 75;
+        watchData = w2 || watch;
       }
-      wildData = { caribou, grizzly, grizzlyGone, wha, inat: inatData, inatRadius, radius: R };
+      wildData = { caribou, grizzly, grizzlyGone, wha, inat: inatData, inatRadius, watch: watchData, radius: R, lat, lon };
       renderWildlife();
       if (R) {
         renderPeopleArea(csd, csdInside, R);
@@ -2769,6 +2810,25 @@ input[type="date"] {
         ${s.photo ? `<img class="ph" src="${esc(s.photo)}" alt="" loading="lazy">` : `<span class="ph" style="background:#8E8E93">${ICON_PAW}</span>`}
         <div><div class="sp-name"><a href="https://www.inaturalist.org/taxa/${s.id}" target="_blank" rel="noopener">${esc(s.name)}</a></div><div class="sp-meta"><i>${esc(s.sci)}</i></div></div>
         <div class="sp-num">${nf(s.count)}<small>${s.count === 1 ? "sighting" : "sightings"}</small></div></li>`).join("")}</ul>`;
+
+    // Bears and caribou: shown even when too rare for the top 6 above
+    html += `<div class="divider"></div><div class="sub-title">Bears and caribou seen within ${d.inatRadius} km</div>
+      <p class="sp-meta">Confirmed iNaturalist sightings, shown even when these animals are too rare for the list above.</p>`;
+    if (d.watch == null) html += `<p class="empty">Sightings couldn't load right now.</p>`;
+    else html += `<ul class="sp-list">${d.watch.map(w => {
+        const url = "https://www.inaturalist.org/observations?" + new URLSearchParams({ taxon_id: String(w.id), lat: d.lat.toFixed(4), lng: d.lon.toFixed(4), radius: String(d.inatRadius), quality_grade: "research" });
+        const meta = w.count ? `Last seen ${esc(monthYear(w.last))}` : "None confirmed nearby yet";
+        return `<li class="sp"><span class="ph" style="background:${w.color}">${w.icon === "antler" ? ICON_ANTLER : ICON_PAW}</span>
+          <div><div class="sp-name">${w.count ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(w.name)}</a>` : esc(w.name)}</div><div class="sp-meta">${meta}</div></div>
+          <div class="sp-num">${nf(w.count)}<small>${w.count === 1 ? "sighting" : "sightings"}</small></div></li>`;
+      }).join("")}</ul>`;
+
+    // How to report a sighting
+    html += `<div class="divider"></div><div class="sub-title">Seen an animal here?</div>
+      <p class="sp-meta">Take a photo and add it to iNaturalist. Once other people confirm what it is, it shows up in the lists above.</p>
+      <a class="report-btn" href="https://www.inaturalist.org/observations/upload" target="_blank" rel="noopener">Report a sighting on iNaturalist<span aria-hidden="true">›</span></a>
+      <p class="sp-meta">Bear in town, acting aggressive or hurt? Call the BC Conservation Officer Service at <a href="tel:+18779527277">1-877-952-7277</a> (24 hours).</p>
+      <p class="sp-meta">Never go near a bear or caribou to take a photo.</p>`;
 
     const card = $("wild-card");
     card.innerHTML = html;
@@ -3424,6 +3484,9 @@ input[type="date"] {
     { q: "What animals live near a place?", k: "animal wildlife live species near here sighting",
       a: "Pick a place on the map, then scroll to \"Wildlife here\". It shows caribou and grizzly populations there, plus animals people have photographed nearby (iNaturalist).",
       go: { v: "map", el: "wild-card" }, label: "See Wildlife here" },
+    { q: "How do I report an animal I saw?", k: "report sighting saw bear caribou animal inaturalist upload conservation officer rapp dangerous",
+      a: "Take a photo and upload it to iNaturalist. Once other people confirm what it is, it shows up under \"Wildlife here\" on this map. For a bear in town, acting aggressive or hurt, call the BC Conservation Officer Service at 1-877-952-7277.",
+      go: { v: "about", h: "See an animal? Report it." }, label: "See how to report" },
     { q: "How many people live near a place?", k: "people population live census town",
       a: "Pick a place on the map, then scroll to \"People here\". It uses the 2021 Census from Statistics Canada.",
       go: { v: "map", el: "people-card" }, label: "See People here" },
