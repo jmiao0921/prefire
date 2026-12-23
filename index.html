@@ -746,6 +746,8 @@ html.intro-cover body > header, html.intro-cover body > main { visibility: hidde
 .intro-first b { position: absolute; left: 0; right: 0; top: calc(46% + clamp(56px, 11vh, 96px)); text-align: center; font-size: clamp(30px, 3.6vw, 52px); line-height: 1.1; font-weight: 600; letter-spacing: -0.03em; opacity: 0; }
 .intro-first i { position: absolute; left: -70px; top: -70px; width: 140px; height: 140px; border-radius: 50%; opacity: 0; background: radial-gradient(circle, #FFF6E0 0 5%, #FFC46B 9%, rgba(255, 122, 20, 0.62) 19%, rgba(255, 80, 0, 0.2) 40%, rgba(255, 60, 0, 0) 68%); }
 
+.intro-by { position: absolute; left: 0; right: 0; bottom: calc(54% + clamp(58px, 11vh, 100px)); margin: 0; text-align: center; font-size: clamp(16px, 1.5vw, 21px); line-height: 1.35; letter-spacing: -0.01em; color: #A1A1A6; opacity: 0; visibility: hidden; }
+.intro-by b { display: block; font-size: 1.3em; font-weight: 600; color: #F5F5F7; }
 .intro-start { position: absolute; left: 50%; top: calc(46% + clamp(48px, 9.6vh, 84px)); transform: translateX(-50%); min-height: 48px; padding: 0 24px; border: 0; border-radius: 99px; background: none; color: #F5F5F7; font: 600 clamp(24px, 2.5vw, 34px)/1.2 var(--font); letter-spacing: -0.02em; white-space: nowrap; cursor: pointer; opacity: 0; visibility: hidden; }
 .intro-start:focus-visible { outline: 3px solid #2997FF; outline-offset: 3px; }
 .intro.is-gated { cursor: pointer; }
@@ -853,6 +855,7 @@ html.intro-cover body > header, html.intro-cover body > main { visibility: hidde
 <div class="intro solid" id="intro" role="region" aria-label="Intro" hidden>
   <canvas aria-hidden="true"></canvas>
   <div class="intro-first" aria-hidden="true"><i></i><b>One wildfire.</b></div>
+  <p class="intro-by"><b>PyroClass</b> by Jonathan Miao</p>
   <button type="button" class="intro-start">Click to begin</button>
   <div class="intro-year" aria-hidden="true"><b>2010</b><span><i>0</i> big wildfires, all real</span></div>
   <div class="intro-stat intro-burned" aria-hidden="true"><b class="fire-text">886,300 ha</b><span>of BC burned in 2025. That’s over 60 Vancouvers.</span></div>
@@ -1254,6 +1257,7 @@ window.PyroIntro = (() => {
     const glow = gated ? 0.72 * out(seg(waited, 0, 0.9)) + 0.28 * out(seg(t, -0.3, 0.9)) : out(seg(t, 0.1, 0.9)), alone = 1 - seg(t, FULL.pull - 0.05, FULL.pull + 0.25);
     css(E.one, glow * (1 - seg(t, FULL.fires + 0.3, FULL.fires + 0.95)), `translate(${fx}px, ${fy}px) scale(${mix(0.2 + 0.9 * glow, 0.1, back0) * (1 + 0.05 * Math.sin((t + waited) * 13) + 0.04 * Math.sin((t + waited) * 29))})`);
     show(E.begin, gated ? seg(waited, 0.4, 1.1) * (0.82 + 0.18 * Math.cos((waited - 1.1) * 2.2)) * (1 - seg(t, -0.3, 0.1)) : 0);
+    show(E.by, gated ? seg(waited, 0.2, 0.9) * (1 - seg(t, -0.3, 0.1)) : 0);
     css(E.oneText, out(seg(t, 0.3, 0.7)) * alone);
     /* pictures */
     if (G) {
@@ -1356,13 +1360,6 @@ window.PyroIntro = (() => {
     loop(buf, "highpass", 900, 0.8); loop(hum, "lowpass", 420, 0.55);
     return {
       to(x, secs = 0.5) { level.gain.setTargetAtTime(x, ctx.currentTime, secs / 3); },
-      whoosh(vol, secs = 1.3) {                    // a rush of air when the prediction lands and when the screen burns away
-        const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), t0 = ctx.currentTime;
-        s.buffer = hum; f.type = "bandpass"; f.Q.value = 0.7;
-        f.frequency.setValueAtTime(180, t0); f.frequency.exponentialRampToValueAtTime(900, t0 + secs * 0.35); f.frequency.exponentialRampToValueAtTime(140, t0 + secs);
-        g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + secs * 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t0 + secs);
-        s.connect(f).connect(g).connect(dest); s.start(t0, Math.random() * 4, secs + 0.1);
-      },
     };
   }
   let audio = null;
@@ -1402,12 +1399,10 @@ window.PyroIntro = (() => {
     main.gain.setTargetAtTime(0, ctx.currentTime, secs / 3);
     setTimeout(() => ctx.close(), secs * 1000 + 150);
   }
-  function soundTick(before, now) {
+  function soundTick(now) {
     if (!audible()) return;
     const x = loudness(now);
     if (x !== audio.at) { audio.at = x; audio.fire.to(x, x ? 0.5 : 1); }
-    if (before < FULL.hit && now >= FULL.hit) audio.fire.whoosh(6);
-    if (before < T.out && now >= T.out) audio.fire.whoosh(5, 1.4);
   }
   document.addEventListener("visibilitychange", () => { if (audio) document.hidden ? audio.ctx.suspend() : wakeSound(); });
 
@@ -1444,10 +1439,10 @@ window.PyroIntro = (() => {
     const dt = prev ? (now - prev) / 1000 : 0;
     prev = now;
     if (gate) { waited += Math.min(dt, 0.08); held += dt; render(clock); raf = requestAnimationFrame(tick); return; }   // start screen: wait for the click
-    const before = clock, hold = T.out - 0.2, waits = T === FULL && SETTINGS.waitForClick && !go;
+    const hold = T.out - 0.2, waits = T === FULL && SETTINGS.waitForClick && !go;
     clock += Math.min(dt, 0.08) * SETTINGS.speed;                 // a slow moment pauses the story instead of skipping part of it
     if (waits && !still && clock >= hold) { clock = hold; idle += Math.min(dt, 0.08); held += dt; }   // wait here for the button
-    soundTick(before, clock);
+    soundTick(clock);
     frames++; slow += dt > 0.03 ? 1 : 0;
     if (G && frames === 40) { if (slow > 16 && G.q > 0.6) { G.q *= 0.65; layout(); } frames = slow = 0; }
     if (now - began - held * 1000 > 28000 && !still) return fade();      // very slow device: stop here instead of dragging on
@@ -1466,7 +1461,7 @@ window.PyroIntro = (() => {
   function setup() {
     Object.assign(E, { year: $(".intro-year"), yr: $(".intro-year b"), n: $(".intro-year i"), burned: readStat(".intro-burned"), facts: $$(".intro-fact").map(readStat), when: $(".intro-when"), kase: $(".intro-case"), qs: $$(".intro-q"), yes: $$(".intro-q em"),
       lines: $(".intro-lines"), no: $(".no"), pin: $(".pin"), core: $(".core"), halo: $(".halo"), risk: $(".intro-risk"), title: $(".intro-title"), fire: $(".intro-title .fire-text"),
-      ink: $(".intro-title .ink"), dot: $(".intro-title .dot"), sub: $(".intro-sub"), skip: $(".intro-skip"), go: $(".intro-go"), sound: $(".intro-sound"), one: $(".intro-first i"), oneText: $(".intro-first b"), begin: $(".intro-start") });
+      ink: $(".intro-title .ink"), dot: $(".intro-title .dot"), sub: $(".intro-sub"), skip: $(".intro-skip"), go: $(".intro-go"), sound: $(".intro-sound"), one: $(".intro-first i"), oneText: $(".intro-first b"), begin: $(".intro-start"), by: $(".intro-by") });
     E.cum = D.years.map((_, i) => D.years.slice(0, i).reduce((a, b) => a + b, 0));
     if (!scene) scene = buildScene();
     if (!G) { try { G = initGL(); } catch (e) { console.warn("Intro graphics unavailable:", e.message); G = null; } }
