@@ -746,6 +746,10 @@ html.intro-cover body > header, html.intro-cover body > main { visibility: hidde
 .intro-first b { position: absolute; left: 0; right: 0; top: calc(46% + clamp(56px, 11vh, 96px)); text-align: center; font-size: clamp(30px, 3.6vw, 52px); line-height: 1.1; font-weight: 600; letter-spacing: -0.03em; opacity: 0; }
 .intro-first i { position: absolute; left: -70px; top: -70px; width: 140px; height: 140px; border-radius: 50%; opacity: 0; background: radial-gradient(circle, #FFF6E0 0 5%, #FFC46B 9%, rgba(255, 122, 20, 0.62) 19%, rgba(255, 80, 0, 0.2) 40%, rgba(255, 60, 0, 0) 68%); }
 
+.intro-start { position: absolute; left: 50%; top: calc(46% + clamp(48px, 9.6vh, 84px)); transform: translateX(-50%); min-height: 48px; padding: 0 24px; border: 0; border-radius: 99px; background: none; color: #F5F5F7; font: 600 clamp(24px, 2.5vw, 34px)/1.2 var(--font); letter-spacing: -0.02em; white-space: nowrap; cursor: pointer; opacity: 0; visibility: hidden; }
+.intro-start:focus-visible { outline: 3px solid #2997FF; outline-offset: 3px; }
+.intro.is-gated { cursor: pointer; }
+
 .intro-year { position: absolute; left: max(6vw, 28px); bottom: max(6vh, 32px); opacity: 0; }
 .intro-year b { display: block; font-size: clamp(52px, 8vw, 112px); line-height: 0.95; font-weight: 600; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
 .intro-year span { display: block; margin-top: 10px; font-size: clamp(16px, 1.5vw, 20px); color: #A1A1A6; font-variant-numeric: tabular-nums; }
@@ -849,6 +853,7 @@ html.intro-cover body > header, html.intro-cover body > main { visibility: hidde
 <div class="intro solid" id="intro" role="region" aria-label="Intro" hidden>
   <canvas aria-hidden="true"></canvas>
   <div class="intro-first" aria-hidden="true"><i></i><b>One wildfire.</b></div>
+  <button type="button" class="intro-start">Click to begin</button>
   <div class="intro-year" aria-hidden="true"><b>2010</b><span><i>0</i> big wildfires, all real</span></div>
   <div class="intro-stat intro-burned" aria-hidden="true"><b class="fire-text">886,300 ha</b><span>of BC burned in 2025. That’s over 60 Vancouvers.</span></div>
   <svg class="intro-lines" aria-hidden="true"><path class="no"/><path class="halo"/><path class="core"/><circle class="pin" r="6"/></svg>
@@ -893,6 +898,7 @@ window.PyroIntro = (() => {
     speed: 1,              // 1 = normal, 1.25 = faster, 0.8 = slower
     playOnReturn: true,    // true = people who come back see a 2.5-second version, false = they see nothing
     waitForClick: true,    // true = the full intro stops on the title until someone clicks "Explore the map", false = it carries on by itself
+    startScreen: true,     // true = the full intro waits on one ember until someone clicks "Click to begin" (that click is what lets browsers play sound)
     sound: true,           // true = the fire sound starts by itself, false = off until someone turns it on
     volume: 0.5,           // fire sound, 0 to 1
   };
@@ -1245,8 +1251,9 @@ window.PyroIntro = (() => {
     const F = scene.first, push = 1 + 0.035 * seg(t, FULL.fires, FULL.toTree + 0.6), back0 = io(seg(t, FULL.pull, FULL.fires + 1.0));
     const z0 = V.hero[2] * push * Math.pow(4, 1 - back0);
     const fx = mix(V.first[0], V.hero[0] + F[0] * V.hero[2] * push, back0), fy = mix(V.first[1], V.hero[1] + F[1] * V.hero[2] * push, back0);
-    const glow = out(seg(t, 0.1, 0.9)), alone = 1 - seg(t, FULL.pull - 0.05, FULL.pull + 0.25);
-    css(E.one, glow * (1 - seg(t, FULL.fires + 0.3, FULL.fires + 0.95)), `translate(${fx}px, ${fy}px) scale(${mix(0.2 + 0.9 * glow, 0.1, back0) * (1 + 0.05 * Math.sin(t * 13) + 0.04 * Math.sin(t * 29))})`);
+    const glow = gated ? 0.72 * out(seg(waited, 0, 0.9)) + 0.28 * out(seg(t, -0.3, 0.9)) : out(seg(t, 0.1, 0.9)), alone = 1 - seg(t, FULL.pull - 0.05, FULL.pull + 0.25);
+    css(E.one, glow * (1 - seg(t, FULL.fires + 0.3, FULL.fires + 0.95)), `translate(${fx}px, ${fy}px) scale(${mix(0.2 + 0.9 * glow, 0.1, back0) * (1 + 0.05 * Math.sin((t + waited) * 13) + 0.04 * Math.sin((t + waited) * 29))})`);
+    show(E.begin, gated ? seg(waited, 0.4, 1.1) * (0.82 + 0.18 * Math.cos((waited - 1.1) * 2.2)) * (1 - seg(t, -0.3, 0.1)) : 0);
     css(E.oneText, out(seg(t, 0.3, 0.7)) * alone);
     /* pictures */
     if (G) {
@@ -1362,12 +1369,12 @@ window.PyroIntro = (() => {
   const loudness = t => t < FULL.fires ? 0.45 : t < FULL.hit ? 0.7 : t < FULL.lift ? 1 : t < T.out ? 0.45 : 0;
   /* Browsers don't let a page make sound until the visitor clicks, taps or presses a key. If this one says no, the button asks for a click, and the first one anywhere starts it. */
   const MUTED = "pyroclass-intro-muted";
-  let muted = false;                                     // remembered until the tab is closed
-  try { muted = !!sessionStorage.getItem(MUTED); } catch (e) { /* fine */ }
+  let muted = !SETTINGS.sound;                           // muting is remembered until the tab is closed
+  try { muted = muted || !!sessionStorage.getItem(MUTED); } catch (e) { /* fine */ }
   function setMuted(m) { muted = m; try { m ? sessionStorage.setItem(MUTED, "1") : sessionStorage.removeItem(MUTED); } catch (e) { /* fine */ } }
   const audible = () => !!audio && audio.ctx.state === "running";
   function soundLabel() {
-    const b = $(".intro-sound"), on = audible(), ask = !!audio && !on;
+    const b = $(".intro-sound"), on = gate ? !muted : audible(), ask = !gate && !!audio && !on;   // on the start screen it shows what the click will do
     b.setAttribute("aria-pressed", on); b.classList.toggle("needs-tap", ask);
     b.querySelector("span").textContent = on ? "Sound on" : ask ? (window.matchMedia("(hover: none)").matches ? "Tap for sound" : "Click for sound") : "Sound off";
   }
@@ -1405,7 +1412,7 @@ window.PyroIntro = (() => {
   document.addEventListener("visibilitychange", () => { if (audio) document.hidden ? audio.ctx.suspend() : wakeSound(); });
 
   /* ---------------- Playing ---------------- */
-  let raf = 0, began = 0, clock = 0, prev = 0, playing = false, wait = 0, still = false, go = false, held = 0;
+  let raf = 0, began = 0, clock = 0, prev = 0, playing = false, wait = 0, still = false, go = false, held = 0, gate = false, gated = false, waited = 0;   // gate = waiting on the start screen, gated = this run had one
   const under = () => document.querySelectorAll("body > header, body > main");
   function cover() {           // black screen straight away, before the site has loaded
     el.hidden = false; el.style.opacity = 1; el.style.background = ""; el.classList.add("solid");
@@ -1416,7 +1423,7 @@ window.PyroIntro = (() => {
   }
   function close() {
     cancelAnimationFrame(raf); clearTimeout(wait);
-    playing = false; el.hidden = true;
+    playing = false; el.hidden = true; gate = false; el.classList.remove("is-gated");
     doc.classList.remove("intro-on", "intro-cover");
     under().forEach(n => { n.inert = false; });
     window.removeEventListener("resize", onResize);
@@ -1436,6 +1443,7 @@ window.PyroIntro = (() => {
     if (!playing) return;
     const dt = prev ? (now - prev) / 1000 : 0;
     prev = now;
+    if (gate) { waited += Math.min(dt, 0.08); held += dt; render(clock); raf = requestAnimationFrame(tick); return; }   // start screen: wait for the click
     const before = clock, hold = T.out - 0.2, waits = T === FULL && SETTINGS.waitForClick && !go;
     clock += Math.min(dt, 0.08) * SETTINGS.speed;                 // a slow moment pauses the story instead of skipping part of it
     if (waits && !still && clock >= hold) { clock = hold; idle += Math.min(dt, 0.08); held += dt; }   // wait here for the button
@@ -1458,14 +1466,19 @@ window.PyroIntro = (() => {
   function setup() {
     Object.assign(E, { year: $(".intro-year"), yr: $(".intro-year b"), n: $(".intro-year i"), burned: readStat(".intro-burned"), facts: $$(".intro-fact").map(readStat), when: $(".intro-when"), kase: $(".intro-case"), qs: $$(".intro-q"), yes: $$(".intro-q em"),
       lines: $(".intro-lines"), no: $(".no"), pin: $(".pin"), core: $(".core"), halo: $(".halo"), risk: $(".intro-risk"), title: $(".intro-title"), fire: $(".intro-title .fire-text"),
-      ink: $(".intro-title .ink"), dot: $(".intro-title .dot"), sub: $(".intro-sub"), skip: $(".intro-skip"), go: $(".intro-go"), sound: $(".intro-sound"), one: $(".intro-first i"), oneText: $(".intro-first b") });
+      ink: $(".intro-title .ink"), dot: $(".intro-title .dot"), sub: $(".intro-sub"), skip: $(".intro-skip"), go: $(".intro-go"), sound: $(".intro-sound"), one: $(".intro-first i"), oneText: $(".intro-first b"), begin: $(".intro-start") });
     E.cum = D.years.map((_, i) => D.years.slice(0, i).reduce((a, b) => a + b, 0));
     if (!scene) scene = buildScene();
     if (!G) { try { G = initGL(); } catch (e) { console.warn("Intro graphics unavailable:", e.message); G = null; } }
     el.classList.toggle("flat", !G);
     layout();
   }
-  async function play(mode) {
+  function begin() {          // the click on the start screen
+    if (!gate) return;
+    gate = false; el.classList.remove("is-gated");
+    if (!muted) soundOn();
+  }
+  async function play(mode, fromClick) {
     T = mode === "short" ? SHORT : FULL;
     still = calm.matches; go = false; idle = held = 0;
     el.classList.toggle("auto", T === SHORT || !SETTINGS.waitForClick);
@@ -1475,8 +1488,11 @@ window.PyroIntro = (() => {
     try { setup(); } catch (e) { console.warn("Intro skipped:", e); return close(); }
     window.addEventListener("resize", onResize);
     // Without WebGL there are no fires to draw, so go straight to the title.
-    clock = still ? 0 : G ? T.start : T.title - 0.1; prev = 0; frames = slow = 0; playing = true; began = performance.now();
-    if (SETTINGS.sound && !muted && !still && !audio) soundOn();
+    gated = gate = SETTINGS.startScreen && T === FULL && !fromClick && !still && !!G; waited = 0;
+    el.classList.toggle("is-gated", gate);
+    if (window.matchMedia("(hover: none)").matches) E.begin.textContent = "Tap to begin";
+    clock = still ? 0 : gate ? -0.3 : G ? T.start : T.title - 0.1; prev = 0; frames = slow = 0; playing = true; began = performance.now();
+    if (gate) soundLabel(); else if (!muted && !still && !audio) soundOn();
     raf = requestAnimationFrame(tick);
   }
 
@@ -1489,21 +1505,23 @@ window.PyroIntro = (() => {
 
   $(".intro-skip").addEventListener("click", () => fade());
   $(".intro-go").addEventListener("click", () => { go = true; });
+  el.addEventListener("click", e => { if (!e.target.closest(".intro-skip, .intro-sound")) begin(); });
   $(".intro-sound").addEventListener("click", () => {
+    if (gate) { setMuted(!muted); return soundLabel(); }
     if (audible()) { setMuted(true); soundOff(); }
     else { setMuted(false); audio ? wakeSound() : soundOn(); }
   });
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && !el.hidden) fade(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !el.hidden) fade(); else if (gate && (e.key === "Enter" || e.key === " ") && !(e.target.closest && e.target.closest(".intro-skip, .intro-sound"))) { e.preventDefault(); begin(); } });
 
   return {
     ready(a) { api = a; if (mode) play(mode); },
     replay() {
       cover();
       if (location.hash !== "#map") location.hash = "#map";
-      setTimeout(() => { api.map.invalidateSize(); api.fitBC(); play("full"); }, 80);
+      setTimeout(() => { api.map.invalidateSize(); api.fitBC(); play("full", true); }, 80);
     },
     // For checking single moments: stops the clock at t seconds
-    seek(t, m) { cancelAnimationFrame(raf); playing = false; clearTimeout(wait); T = m === "short" ? SHORT : FULL; idle = 0; el.classList.toggle("auto", T === SHORT); if (el.hidden) cover(); clearTimeout(wait); if (!V || !G) setup(); layout(); el.classList.toggle("solid", t <= T.out); doc.classList.toggle("intro-cover", t < T.out - 0.9); clock = t; render(t); },
+    seek(t, m) { cancelAnimationFrame(raf); playing = false; clearTimeout(wait); T = m === "short" ? SHORT : FULL; idle = 0; gate = gated = false; el.classList.remove("is-gated"); el.classList.toggle("auto", T === SHORT); if (el.hidden) cover(); clearTimeout(wait); if (!V || !G) setup(); layout(); el.classList.toggle("solid", t <= T.out); doc.classList.toggle("intro-cover", t < T.out - 0.9); clock = t; render(t); },
   };
 })();
 </script>
