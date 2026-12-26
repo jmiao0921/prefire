@@ -787,11 +787,10 @@ html.intro-cover body > header, html.intro-cover body > main { visibility: hidde
 .intro-lockup { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 24px 2vh; }
 .intro-lockup { --tall: min(40vh, 36vw, calc(100vh - 400px)); }              /* height of the caribou; --herd (set by the script) is how many times wider both animals are */
 .intro-animal { flex: none; height: var(--tall); width: calc(var(--tall) * var(--herd, 2.3)); }
-.intro-facts { flex: none; display: grid; width: calc(var(--tall) * var(--herd, 2.3)); margin-top: 1.6vh; }
+.intro-facts { flex: none; display: grid; width: max(calc(var(--tall) * var(--herd, 2.3)), min(470px, 94vw)); margin-top: 1.6vh; }
 .intro-fact { opacity: 0; padding: 0 6px; }
 .intro-fact b { display: block; font-size: clamp(28px, min(4.4vw, 7.4vh), 62px); line-height: 1.1; font-weight: 700; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
-.intro-fact span { display: block; margin: 4px auto 0; max-width: 21ch; font-size: clamp(13px, 1.35vw, 19px); line-height: 1.3; letter-spacing: -0.005em; color: #D1D1D6; text-wrap: balance; }
-.intro-when { grid-column: 1 / -1; margin-top: 1.2vh !important; font-size: clamp(14px, 1.35vw, 19px); color: #A1A1A6; opacity: 0; }
+.intro-fact span { display: block; margin: 4px auto 0; max-width: 24ch; font-size: clamp(13px, 1.35vw, 19px); line-height: 1.3; letter-spacing: -0.005em; color: #D1D1D6; text-wrap: balance; }
 .intro.flat .intro-animal { display: none; }
 .intro-title { position: relative; font-size: clamp(50px, min(8.4vw, 13.5vh), 116px); line-height: 1.12; font-weight: 700; letter-spacing: -0.035em; transform-origin: 0 0; opacity: 0; will-change: transform; }
 .intro-title span { display: inline-block; padding-right: 0.05em; margin-right: -0.05em; }
@@ -836,10 +835,9 @@ html.intro-cover body > header, html.intro-cover body > main { visibility: hidde
   .intro-q small { margin-top: 2px; font-size: 14px; }
   .intro-q i { top: 15px; }
   .intro-lockup { --tall: 28vh; padding-bottom: 0; }
-  .intro-facts { width: max(calc(var(--tall) * var(--herd, 2.3)), 270px); margin-top: 4px; }
+  .intro-facts { width: max(calc(var(--tall) * var(--herd, 2.3)), 360px); margin-top: 4px; }
   .intro-title { font-size: 48px; }
   .intro-fact span { max-width: none; }
-  .intro-when { margin-top: 2px !important; }
   .intro-burned b { font-size: 52px; }
   .intro-burned span { max-width: 24ch; }
   .intro-sub { font-size: 16px; margin-top: 0 !important; }
@@ -871,9 +869,8 @@ html.intro-cover body > header, html.intro-cover body > main { visibility: hidde
     <div class="intro-animal" aria-hidden="true"></div>
     <!-- One stat under each animal, from Experiment 4 (BURN_RESULTS further down this file). Same order as the animals: grizzly, caribou. -->
     <div class="intro-facts" aria-hidden="true">
-      <div class="intro-fact"><b>8.9%</b><span>threatened grizzly habitat</span></div>
-      <div class="intro-fact"><b>13.8%</b><span>caribou habitat</span></div>
-      <p class="intro-when">burned, 2010 to 2025</p>
+      <div class="intro-fact"><b>8.9%</b><span>of threatened grizzly habitat burned in wildfires from 2010 to 2025.</span></div>
+      <div class="intro-fact"><b>13.8%</b><span>of caribou habitat burned in wildfires from 2010 to 2025.</span></div>
     </div>
     <div class="intro-words">
       <div>
@@ -1305,7 +1302,6 @@ window.PyroIntro = (() => {
     css(E.year, seg(t, FULL.fires - 0.1, FULL.fires + 0.25) * (1 - seg(t, T.burned - 0.15, T.burned + 0.1)));
     stat(E.burned, t, T.burned + 0.05, T.toTree - 0.05);
     E.facts.forEach((f, i) => stat(f, t, T.herd + i * 0.22, T.out - 0.1));       // stay up behind the title, so there is time to read both
-    css(E.when, out(seg(t, T.herd + 0.44, T.herd + 0.84)) * (1 - seg(t, T.out - 0.1, T.out + 0.15)));
 
     const gone = 1 - seg(t, FULL.lift - 0.25, FULL.lift + 0.15);
     css(E.kase, out(seg(t, FULL.q[0] - 0.25, FULL.q[0] + 0.2)) * gone);
@@ -1459,7 +1455,7 @@ window.PyroIntro = (() => {
     raf = requestAnimationFrame(tick);
   }
   function setup() {
-    Object.assign(E, { year: $(".intro-year"), yr: $(".intro-year b"), n: $(".intro-year i"), burned: readStat(".intro-burned"), facts: $$(".intro-fact").map(readStat), when: $(".intro-when"), kase: $(".intro-case"), qs: $$(".intro-q"), yes: $$(".intro-q em"),
+    Object.assign(E, { year: $(".intro-year"), yr: $(".intro-year b"), n: $(".intro-year i"), burned: readStat(".intro-burned"), facts: $$(".intro-fact").map(readStat), kase: $(".intro-case"), qs: $$(".intro-q"), yes: $$(".intro-q em"),
       lines: $(".intro-lines"), no: $(".no"), pin: $(".pin"), core: $(".core"), halo: $(".halo"), risk: $(".intro-risk"), title: $(".intro-title"), fire: $(".intro-title .fire-text"),
       ink: $(".intro-title .ink"), dot: $(".intro-title .dot"), sub: $(".intro-sub"), skip: $(".intro-skip"), go: $(".intro-go"), sound: $(".intro-sound"), one: $(".intro-first i"), oneText: $(".intro-first b"), begin: $(".intro-start"), by: $(".intro-by") });
     E.cum = D.years.map((_, i) => D.years.slice(0, i).reduce((a, b) => a + b, 0));
