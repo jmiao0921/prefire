@@ -1429,7 +1429,16 @@ window.PyroIntro = (() => {
     a.onfinish = () => { close(); a.cancel(); };
   }
   function onResize() { if (V) { layout(); render(clock); } }
-  let slow = 0, frames = 0;
+  /* Sharpness: a struggling device draws fewer dots per inch so the animation stays smooth. Battery savers hold many screens at 30 frames a second, and there it would only add blur,
+     so this waits until a device is really slow: under about 22 frames a second it draws at 75%, and under about 12 at 50%. If that didn't make it faster, it goes back and stays there. */
+  let busy = 0, frames = 0;
+  function tune(avg) {        // avg = average seconds per frame since the last check
+    let q = G.q;
+    if (G.before && avg > G.before * 0.9) { q = G.was; G.keep = true; }
+    else if (!G.keep && (q === 1 ? avg > 0.045 : q === 0.75 && avg > 0.085)) q = q === 1 ? 0.75 : 0.5;
+    G.before = q < G.q ? avg : 0;
+    if (q !== G.q) { G.was = G.q; G.q = q; layout(); }
+  }
   function tick(now) {
     if (!playing) return;
     const dt = prev ? (now - prev) / 1000 : 0;
@@ -1439,8 +1448,8 @@ window.PyroIntro = (() => {
     clock += Math.min(dt, 0.08) * SETTINGS.speed;                 // a slow moment pauses the story instead of skipping part of it
     if (waits && !still && clock >= hold) { clock = hold; idle += Math.min(dt, 0.08); held += dt; }   // wait here for the button
     soundTick(clock);
-    frames++; slow += dt > 0.03 ? 1 : 0;
-    if (G && frames === 40) { if (slow > 16 && G.q > 0.6) { G.q *= 0.65; layout(); } frames = slow = 0; }
+    frames++; busy += Math.min(dt, 0.4);
+    if (G && (frames === 40 || busy > 1.5)) { tune(busy / frames); frames = busy = 0; }
     if (now - began - held * 1000 > 28000 && !still) return fade();      // very slow device: stop here instead of dragging on
     if (still) {
       render(hold);
@@ -1482,7 +1491,7 @@ window.PyroIntro = (() => {
     gated = gate = SETTINGS.startScreen && T === FULL && !fromClick && !still && !!G; waited = 0;
     el.classList.toggle("is-gated", gate);
     if (window.matchMedia("(hover: none)").matches) E.begin.textContent = "Tap to begin";
-    clock = still ? 0 : gate ? -0.3 : G ? T.start : T.title - 0.1; prev = 0; frames = slow = 0; playing = true; began = performance.now();
+    clock = still ? 0 : gate ? -0.3 : G ? T.start : T.title - 0.1; prev = 0; frames = busy = 0; playing = true; began = performance.now();
     if (gate) soundLabel(); else if (!muted && !still && !audio) soundOn();
     raf = requestAnimationFrame(tick);
   }
