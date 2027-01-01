@@ -680,6 +680,17 @@ input[type="date"] {
 #tree .leaf .leaf-sub { font-size: 11.5px; font-weight: 500; opacity: 0.92; }
 #tree .leaf.dark-text text { fill: #1D1D1F; }
 #tree .leaf.on rect { stroke: var(--accent); stroke-width: 3.5; }
+/* Experiment 7 tree: same look as the main tree */
+.tree7-tile { gap: 14px; }
+.tree7-scroll { overflow-x: auto; }
+.tree7 { display: block; width: 100%; min-width: 900px; height: auto; }
+.tree7 .edge { stroke: var(--ink-3); stroke-width: 1.5; fill: none; }
+.tree7 .node rect { fill: var(--bg); }
+.tree7 text { fill: var(--ink); font-family: var(--font); font-size: 13px; font-weight: 600; }
+.tree7 .q2 { fill: var(--ink-2); font-weight: 500; font-size: 12.5px; }
+.tree7 .edge-label { fill: var(--ink-2); font-size: 11px; font-weight: 500; }
+.tree7 .leaf text { fill: #1D1D1F; }
+.tree7 .leaf .leaf-sub { font-size: 11.5px; font-weight: 500; }
 .colab-fig { margin: 0; padding: 20px; gap: 14px; }
 .colab-scroll { overflow-x: auto; background: #fff; border-radius: 16px; padding: 12px; }
 .colab-scroll img { display: block; width: 100%; min-width: 860px; height: auto; }
@@ -1887,8 +1898,8 @@ window.PyroIntro = (() => {
 
       <div class="block">
         <div class="block-head">
-          <h2>Six experiments.</h2>
-          <p>After the first model worked, I tested whether more clues, or a more complex AI, would predict better. Then I tested it on what matters most: real wildlife habitat. I used it to rank which animals need help first, and to ask what happens if summers get hotter.</p>
+          <h2>Seven experiments.</h2>
+          <p>After the first model worked, I tested whether more clues, or a more complex AI, would predict better. Then I tested it on what matters most: real wildlife habitat. I used it to rank which animals need help first, and to ask what happens if summers get hotter. Last, I tested whether the tree does better when it knows how unusual the weather is.</p>
         </div>
         <div class="tiles">
           <article class="tile">
@@ -1926,6 +1937,12 @@ window.PyroIntro = (() => {
             <h3>A hotter future.</h3>
             <span class="kpi set">+45%</span>
             <p>I made every real summer day 3°C hotter and ran the tree again. Extreme days rose by about 45% (14% to 20% of days). Cold northern herds rose the most, but the five most vulnerable herds stayed the same.</p>
+          </article>
+          <article class="tile">
+            <span class="tag">Experiment 7</span>
+            <h3>Unusual weather is a clue.</h3>
+            <span class="kpi set">74.7%</span>
+            <p>I told a 3-question tree how unusual the past week's temperature and the past 90 days of rain were. On 2022–2025 it got 74.7% of days right, up from 68.6% with the first 4 clues.</p>
           </article>
         </div>
       </div>
@@ -2032,6 +2049,44 @@ window.PyroIntro = (() => {
 
       <div class="block">
         <div class="block-head">
+          <h2>Experiment 7: Is the weather unusual?</h2>
+          <p>Question: does the tree do better when it also knows how unusual the weather is? I gave it two new clues made from NASA weather records. One is how far the past week's temperature was from normal for that place and time of year. The other is the same for the past 90 days of rain. Every tree learned from 2010–2021, could ask up to 3 questions, and was tested on 861 days from 2022–2025.</p>
+        </div>
+        <div class="tile table-tile">
+          <p class="swipe-hint">Swipe the table sideways to see all the results →</p>
+          <div class="table-scroll">
+            <table class="results">
+              <thead>
+                <tr><th scope="col">Clues the tree had</th><th scope="col">Hidden years<br><small>2010–2021</small></th><th scope="col">Future test<br><small>2022–2025</small></th><th scope="col">Big fires caught<br><small>future test</small></th><th scope="col">False alarms<br><small>future test</small></th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">First 4 clues</th><td>69.8%</td><td>68.6%</td><td>71.5%</td><td>35.8%</td></tr>
+                <tr><th scope="row">4 clues + unusual temperature</th><td>72.5%</td><td>67.4%</td><td>59.9%</td><td>20.9%</td></tr>
+                <tr><th scope="row">4 clues + unusual rain</th><td>72.2%</td><td>63.5%</td><td>53.2%</td><td>20.3%</td></tr>
+                <tr class="mine"><th scope="row">4 clues + both</th><td><b>75.1%</b></td><td><b>74.7%</b></td><td><b>76.2%</b></td><td>27.8%</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="table-note">Hidden years: inside 2010–2021, two years at a time were hidden and used as the test. The two clues only helped on future years when the tree had both. With just one, it gave fewer false alarms but missed more big fires. Each future score could be off by about 3 points, so a gain of 6 points is probably more than luck. Guessing "High" every time would score 61.1% on those years. A false alarm is a day without a big fire that the tree rated High.</p>
+        </div>
+        <div class="tile tree7-tile">
+          <h3>The new tree</h3>
+          <p class="swipe-hint">Swipe the tree sideways to see all of it →</p>
+          <div class="tree7-scroll"><svg class="tree7" viewBox="0 0 1080 398" role="img" aria-label="Experiment 7 Decision Tree. First question: was the past week much hotter than normal? Then rain this week, or whether the past 90 days were wetter than normal. Hot weeks after a dry 90 days end in High, 73 to 90 percent big fires."><path class="edge" d="M540,64 C540,91 270,91 270,118"/><text class="edge-label" x="397" y="87" text-anchor="end">No</text><path class="edge" d="M540,64 C540,91 810,91 810,118"/><text class="edge-label" x="683" y="87" text-anchor="start">Yes</text><path class="edge" d="M270,172 C270,199 135,199 135,226"/><text class="edge-label" x="194.5" y="195" text-anchor="end">No</text><path class="edge" d="M270,172 C270,199 405,199 405,226"/><text class="edge-label" x="345.5" y="195" text-anchor="start">Yes</text><path class="edge" d="M810,172 C810,199 675,199 675,226"/><text class="edge-label" x="734.5" y="195" text-anchor="end">No</text><path class="edge" d="M810,172 C810,199 945,199 945,226"/><text class="edge-label" x="885.5" y="195" text-anchor="start">Yes</text><path class="edge" d="M135,280 C135,307 67.5,307 67.5,334"/><text class="edge-label" x="93.25" y="303" text-anchor="end">No</text><path class="edge" d="M135,280 C135,307 202.5,307 202.5,334"/><text class="edge-label" x="176.75" y="303" text-anchor="start">Yes</text><path class="edge" d="M405,280 C405,307 337.5,307 337.5,334"/><text class="edge-label" x="363.25" y="303" text-anchor="end">No</text><path class="edge" d="M405,280 C405,307 472.5,307 472.5,334"/><text class="edge-label" x="446.75" y="303" text-anchor="start">Yes</text><path class="edge" d="M675,280 C675,307 607.5,307 607.5,334"/><text class="edge-label" x="633.25" y="303" text-anchor="end">No</text><path class="edge" d="M675,280 C675,307 742.5,307 742.5,334"/><text class="edge-label" x="716.75" y="303" text-anchor="start">Yes</text><path class="edge" d="M945,280 C945,307 877.5,307 877.5,334"/><text class="edge-label" x="903.25" y="303" text-anchor="end">No</text><path class="edge" d="M945,280 C945,307 1012.5,307 1012.5,334"/><text class="edge-label" x="986.75" y="303" text-anchor="start">Yes</text><g class="node"><rect x="375" y="10" width="330" height="54" rx="14"/><text x="540" y="33" text-anchor="middle">Was the past week much hotter than normal?</text><text class="q2" x="540" y="51" text-anchor="middle">temperature clue above 0.95</text></g><g class="node"><rect x="120" y="118" width="300" height="54" rx="14"/><text x="270" y="141" text-anchor="middle">Did it rain much this week?</text><text class="q2" x="270" y="159" text-anchor="middle">7-day rain above 6.85 mm</text></g><g class="node"><rect x="660" y="118" width="300" height="54" rx="14"/><text x="810" y="141" text-anchor="middle">Were the past 90 days wetter than normal?</text><text class="q2" x="810" y="159" text-anchor="middle">rain clue above 0.21</text></g><g class="node"><rect x="17" y="226" width="236" height="54" rx="14"/><text x="135" y="249" text-anchor="middle">Past 90 days wetter?</text><text class="q2" x="135" y="267" text-anchor="middle">rain clue above 0.02</text></g><g class="node"><rect x="287" y="226" width="236" height="54" rx="14"/><text x="405" y="249" text-anchor="middle">Past 90 days wetter?</text><text class="q2" x="405" y="267" text-anchor="middle">rain clue above 0.18</text></g><g class="node"><rect x="557" y="226" width="236" height="54" rx="14"/><text x="675" y="249" text-anchor="middle">Far hotter than normal?</text><text class="q2" x="675" y="267" text-anchor="middle">temperature clue above 1.66</text></g><g class="node"><rect x="827" y="226" width="236" height="54" rx="14"/><text x="945" y="249" text-anchor="middle">Warm today?</text><text class="q2" x="945" y="267" text-anchor="middle">high above 20.8 °C</text></g><g class="leaf"><rect x="9.5" y="334" width="116" height="54" rx="16" fill="#FF9500"/><text x="67.5" y="357" text-anchor="middle">High</text><text class="leaf-sub" x="67.5" y="375" text-anchor="middle">61% big fires</text></g><g class="leaf"><rect x="144.5" y="334" width="116" height="54" rx="16" fill="#34C759"/><text x="202.5" y="357" text-anchor="middle">Low</text><text class="leaf-sub" x="202.5" y="375" text-anchor="middle">28% big fires</text></g><g class="leaf"><rect x="279.5" y="334" width="116" height="54" rx="16" fill="#34C759"/><text x="337.5" y="357" text-anchor="middle">Low</text><text class="leaf-sub" x="337.5" y="375" text-anchor="middle">27% big fires</text></g><g class="leaf"><rect x="414.5" y="334" width="116" height="54" rx="16" fill="#34C759"/><text x="472.5" y="357" text-anchor="middle">Low</text><text class="leaf-sub" x="472.5" y="375" text-anchor="middle">12% big fires</text></g><g class="leaf"><rect x="549.5" y="334" width="116" height="54" rx="16" fill="#FF9500"/><text x="607.5" y="357" text-anchor="middle">High</text><text class="leaf-sub" x="607.5" y="375" text-anchor="middle">73% big fires</text></g><g class="leaf"><rect x="684.5" y="334" width="116" height="54" rx="16" fill="#FF9500"/><text x="742.5" y="357" text-anchor="middle">High</text><text class="leaf-sub" x="742.5" y="375" text-anchor="middle">90% big fires</text></g><g class="leaf"><rect x="819.5" y="334" width="116" height="54" rx="16" fill="#34C759"/><text x="877.5" y="357" text-anchor="middle">Low</text><text class="leaf-sub" x="877.5" y="375" text-anchor="middle">23% big fires</text></g><g class="leaf"><rect x="954.5" y="334" width="116" height="54" rx="16" fill="#FF9500"/><text x="1012.5" y="357" text-anchor="middle">High</text><text class="leaf-sub" x="1012.5" y="375" text-anchor="middle">57% big fires</text></g></svg></div>
+          <script>/* On a phone, start at the first question (the middle of the tree) */
+            (b => new IntersectionObserver((e, o) => { if (e.some(x => x.isIntersecting)) { b.scrollLeft = (b.scrollWidth - b.clientWidth) / 2; o.disconnect(); } }).observe(b))(document.querySelector(".tree7-scroll"));
+          </script>
+          <p class="table-note">A temperature or rain clue of 0 is normal for that place and date, and 1 is one standard deviation above normal. Each end box shows what share of the 2010–2021 days that landed there came before a big fire. 50% or more is High.</p>
+        </div>
+        <div class="tiles">
+          <article class="tile"><span class="kpi set">3.0</span><p class="kpi-label">What an unusual week looks like</p><p>A big fire started north of Lillooet on June 29, 2021, during the heat dome. Highs that week averaged 32.0°C, and normal for that date is 19.6°C. That is 3.0 standard deviations above normal.</p></article>
+          <article class="tile"><span class="kpi set">64%</span><p class="kpi-label">The new top clue</p><p>Unusual temperature became the first question and made up 64% of the tree's importance score. Humidity and wind were not used at all.</p></article>
+          <article class="tile"><span class="kpi set">4 clues</span><p class="kpi-label">What the map still uses</p><p>The map, the 69.2% score and Experiments 5 and 6 use the first tree. The new one also needs 90 days of rain and the normal weather for every square, so moving the map to it is a next step.</p></article>
+        </div>
+      </div>
+
+      <div class="block">
+        <div class="block-head">
           <h2>Every model, side by side.</h2>
           <p>The random test hides a random fifth of the examples. The future test is harder: models learn only from 2010–2021 and are graded on 2022–2025, years they have never seen.</p>
         </div>
@@ -2046,12 +2101,13 @@ window.PyroIntro = (() => {
                 <tr class="mine"><th scope="row">Decision Tree V1 <span class="tag">On this website</span></th><td>4 weather</td><td>69.3%</td><td><b>66.1%</b></td><td>76.4%</td></tr>
                 <tr><th scope="row">Decision Tree V2a</th><td>8 weather and drought</td><td>69.6%</td><td class="na">not tested</td><td class="na">–</td></tr>
                 <tr><th scope="row">Decision Tree V2b</th><td>12, adds location and time</td><td><b>71.5%</b></td><td>64.5%</td><td>76.4%</td></tr>
-                <tr><th scope="row">Random Forest <small>300 trees voting</small></th><td>12</td><td class="na">not tested</td><td><b>69.5%</b></td><td><b>80.0%</b></td></tr>
+                <tr><th scope="row">Random Forest <small>300 trees voting</small></th><td>12</td><td class="na">not tested</td><td>69.5%</td><td>80.0%</td></tr>
+                <tr><th scope="row">Experiment 7 tree <small>Decision Tree, up to 3 questions</small></th><td>6, adds how unusual the weather is</td><td class="na">not tested</td><td><b>74.7%</b></td><td><b>81.2%</b></td></tr>
                 <tr class="base"><th scope="row">Just guessing</th><td>–</td><td>50.0%</td><td>61.1%</td><td>–</td></tr>
               </tbody>
             </table>
           </div>
-          <p class="table-note">The future test years have more big-fire days (61%), partly because 2023 was a record fire season, so guessing "High" every time scores higher there. The Random Forest scored best but can't explain its decisions; the Decision Tree came within about 3 points while showing every step. The random-test row for V1 uses the same 5 hidden groups as V2a and V2b.</p>
+          <p class="table-note">The future test years have more big-fire days (61%), partly because 2023 was a record fire season, so guessing "High" every time scores higher there. In Experiment 3, the Random Forest scored best but can't explain its decisions; the Decision Tree came within about 3 points while showing every step. Experiment 7's tree later beat both and still shows every step. The Experiment 3 trees could ask up to 6 questions, so the fairest match for Experiment 7's tree is the 4-clue tree in its own table (68.6%). The random-test row for V1 uses the same 5 hidden groups as V2a and V2b.</p>
         </div>
       </div>
 
@@ -2067,7 +2123,8 @@ window.PyroIntro = (() => {
           <article class="tile"><h3>Fire outlines</h3><p>Burned habitat is measured from each fire's outer edge, which can include small patches inside that did not burn, so the habitat loss figures may be slightly high.</p></article>
           <article class="tile"><h3>Old animal counts</h3><p>Herd counts in the Vulnerability Score are from 1996 to 2020, and four herds have no count. Monashee's single caribou was counted in 2016 and may be gone now. Fire weather was read at one point inside each range, so very large ranges are simplified.</p></article>
           <article class="tile"><h3>Hotter than it learned</h3><p>The tree learned from today's weather. In a much hotter climate, fires may behave in ways no past rule shows, and rain and wind will change too. Experiment 6 is a what-if test of how sensitive habitats are to heat, not a forecast.</p></article>
-          <article class="tile"><h3>Coarse weather</h3><p>Weather comes from a model grid with squares about 10 to 30 km wide, not from a station at each fire. Local wind and valley effects are smoothed out.</p></article>
+          <article class="tile"><h3>Coarse weather</h3><p>Weather comes from a model grid with squares about 10 to 30 km wide, not from a station at each fire. Local wind and valley effects are smoothed out. The NASA weather in Experiment 7 has even bigger squares, about 35 to 56 km wide.</p></article>
+          <article class="tile"><h3>Reusing the test years</h3><p>While planning Experiment 7, I used Claude, an AI assistant, to try other models and clues, and some were tested on 2022–2025. The two new clues were chosen using only 2010–2021, but 74.7% could still be a little high. Testing on fires from 2026 would be fairer.</p></article>
         </div>
       </div>
     </div>
@@ -2151,6 +2208,7 @@ window.PyroIntro = (() => {
         <p class="sub-title">Weather</p>
         <nav class="links" aria-label="Weather data sources">
           <a href="https://open-meteo.com/" target="_blank" rel="noopener"><span>Open-Meteo<small>Historical weather used to train the model (ERA5 for 2010–2016, ECMWF IFS for 2017–2025), and the live forecast used on the map</small></span><span class="chev">›</span></a>
+          <a href="https://power.larc.nasa.gov/" target="_blank" rel="noopener"><span>NASA POWER<small>Daily temperature and rain, 2010–2025, used in Experiment 7 to work out what weather is normal</small></span><span class="chev">›</span></a>
         </nav>
         <p class="sub-title">Wildlife</p>
         <nav class="links" aria-label="Wildlife data sources">
@@ -2172,7 +2230,7 @@ window.PyroIntro = (() => {
         </nav>
       </div>
 
-      <p class="credit">PyroClass by Jonathan Miao, David Thompson Secondary School, Vancouver, BC, 2026.<br>Weather: Open-Meteo. Map tiles: Esri, OpenStreetMap contributors, OpenTopoMap, NASA GIBS. Built with Leaflet.</p>
+      <p class="credit">PyroClass by Jonathan Miao, David Thompson Secondary School, Vancouver, BC, 2026.<br>Weather: Open-Meteo and NASA POWER. Map tiles: Esri, OpenStreetMap contributors, OpenTopoMap, NASA GIBS. Built with Leaflet.</p>
     </div>
   </section>
 </main>
@@ -4176,17 +4234,25 @@ window.PyroIntro = (() => {
     { q: "What do the colours on the map mean?", k: "colour color legend low moderate high extreme level mean green yellow orange red",
       a: "They're the risk levels. For every place, the AI finds training days with similar weather and checks how many came before a big fire. Under 35% is Low (green), 35–50% Moderate (yellow), 50–70% High (orange), and 70% or more Extreme (red).",
       go: { v: "map", el: "risk-share" }, label: "See today's prediction" },
-    { q: "What were the experiments?", k: "experiment list all test six",
-      a: "Six: (1) weather predicts big fires, 69%. (2) More clues helped a little, 71.5%. (3) Simple held up better on future years, 66%. (4) Real habitat loss and a warning test. (5) A Vulnerability Score ranking which animals need help first. (6) A hotter future: what happens to habitat fire risk if summers warm by 1 to 4°C.",
-      go: { v: "model", h: "Six experiments" }, label: "See all six" },
+    { q: "What were the experiments?", k: "experiment list all test six seven",
+      a: "Seven: (1) weather predicts big fires, 69%. (2) More clues helped a little, 71.5%. (3) Simple held up better on future years, 66%. (4) Real habitat loss and a warning test. (5) A Vulnerability Score ranking which animals need help first. (6) A hotter future: what happens to habitat fire risk if summers warm by 1 to 4°C. (7) Unusual weather: telling the tree how unusual the weather is raised its score on future years from 68.6% to 74.7%.",
+      go: { v: "model", h: "Seven experiments" }, label: "See all seven" },
     { q: "Did more clues make it more accurate?", k: "experiment 2 two more clue version v2 extra feature drought location elevation",
       a: "A little. Adding 8 more clues, like 30-day rain, days since rain, location and elevation, raised it from 69% to 71.5%. Drought clues added almost nothing; location added the most.",
-      go: { v: "model", h: "Six experiments" }, label: "See Experiment 2" },
+      more: "Two clues about how unusual the weather is helped more. That is Experiment 7.",
+      go: { v: "model", h: "Seven experiments" }, label: "See Experiment 2" },
     { q: "Does it hold up on future years?", k: "experiment 3 three future test 2022 2023 2024 2025 new year unseen overfit",
       a: "Yes, mostly. Trained only on 2010–2021 and tested on 2022–2025, the simple 4-clue tree scored 66.1% and beat the 12-clue tree (64.5%). The bigger tree had memorized where past fires were, not rules that last.",
+      more: "Experiment 7 did better: with two clues about how unusual the weather is, a 3-question tree scored 74.7% on the same years.",
       go: { v: "model", h: "Every model, side by side" }, label: "Compare the models" },
+    { q: "Does it help to know if the weather is unusual?", k: "experiment 7 seven unusual weird strange normal season new tree improve improved better nasa power standard deviation 74.7", p: 1.15,
+      a: "Yes. In Experiment 7, I told the tree how far the past week's temperature and the past 90 days of rain were from normal for that place and date. On 2022–2025 it got 74.7% of days right, up from 68.6% with the first 4 clues, and it caught 76.2% of big fires.",
+      go: { v: "model", h: "Experiment 7" }, label: "See Experiment 7" },
+    { q: "Does the map use the newest tree?", k: "map use which tree model new latest switch update",
+      a: "Not yet. The map uses the first tree, with 4 clues. The tree from Experiment 7 also needs 90 days of rain and the normal weather for every square on the map, so switching is a next step.",
+      go: { v: "model", h: "Experiment 7" }, label: "See Experiment 7" },
     { q: "What about a Random Forest?", k: "random forest compare better model complex",
-      a: "A Random Forest (300 trees voting) scored best on future years, 69.5%. But it can't explain its decisions, and the single Decision Tree came within about 3 points while showing every step.",
+      a: "In Experiment 3, a Random Forest (300 trees voting) scored best on future years, 69.5%. But it can't explain its decisions, and the single Decision Tree came within about 3 points while showing every step. Later, the Decision Tree in Experiment 7 scored 74.7%.",
       go: { v: "model", h: "Every model, side by side" }, label: "Compare the models" },
     { q: "Why use a Decision Tree?", k: "why choose decision tree instead simple explain",
       a: "It's easy to understand: anyone can follow its 3 questions. It also held up better than a bigger tree on future years, so it learned real weather rules instead of memorizing places.",
@@ -4285,7 +4351,7 @@ window.PyroIntro = (() => {
       a: "Pick a place, then scroll to \"Past fires near here\". It lists fires that grew to 10 ha or more, with records back to 1950.",
       go: { v: "map", el: "fires-card" }, label: "See past fires" },
     { q: "Where does the data come from?", k: "data source where come from government official",
-      a: "Almost all of it is official: fires from the BC Wildfire Service, weather from Open-Meteo, wildlife from the BC Data Catalogue, satellite images from NASA, and population from Statistics Canada.",
+      a: "Almost all of it is official: fires from the BC Wildfire Service, weather from Open-Meteo and NASA, wildlife from the BC Data Catalogue, satellite images from NASA, and population from Statistics Canada.",
       go: { v: "about", h: "Data sources" }, label: "See all the sources" },
     { q: "What are ERA5 and ECMWF IFS?", k: "era5 ecmwf ifs reanalysis weather history open meteo",
       a: "Two records of past weather from ECMWF, Europe's weather centre. They fill in the weather for every square of the map, hour by hour. ERA5 goes back to 1940. ECMWF IFS starts in 2017 and has smaller squares (9 km), so it shows more detail. PyroClass gets both through Open-Meteo: ERA5 for 2010 to 2016, and ECMWF IFS from 2017 on.",
